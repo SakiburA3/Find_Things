@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#1f5137">
+<title>কোথায় রেখেছি</title>
+<meta name="claude:search" content="কোথায় রেখেছি: ঘরের জিনিস কোথায় রাখা আছে তা লিখে রাখা ও খুঁজে পাওয়ার অ্যাপ। ক্রিম ও গাঢ় সবুজ রঙ, বড় সার্চ বার, বাংলা ও ইংরেজি।">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f1e1;--card:#fffdf6;--ink:#17301f;--g:#1f5137;--on:#fff;--line:#d9d1b8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme=dark]{--bg:#0f1c14;--card:#182a1f;--ink:#eef0e2;--g:#8fcca4;--on:#0f1c14;--line:#2f4738}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 'Hind Siliguri',sans-serif}
+main{max-width:480px;margin:auto;padding:16px 16px 100px}
+header{display:flex;gap:8px;align-items:center}h1{flex:1;margin:0;color:var(--g);font-size:1.6rem}
+button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+input,select{width:100%;margin-bottom:10px}
+#q{margin:14px 0 10px;padding:18px;font-size:1.25rem;border:2px solid var(--g)}
+.on,.primary{background:var(--g);color:var(--on);border-color:var(--g)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px}.chips button{white-space:nowrap}
+.item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;display:flex;gap:12px}
+.item img,.ph{width:68px;height:68px;border-radius:10px;object-fit:cover;background:var(--bg);display:grid;place-items:center;font-size:2rem;flex:none}
+.item div:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.acts button{padding:4px 10px;margin:6px 6px 0 0;font-size:.9rem}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;gap:6px;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;max-width:120px;padding:8px 4px;font-size:.95rem}
+.row{display:flex;gap:8px;margin-bottom:10px}.row input{margin:0;min-width:0}.row button{flex:none}
+#view button{margin-right:6px;margin-bottom:6px}.due{border:2px solid #c2691c;border-radius:14px;padding:10px;margin-top:10px;background:var(--card)}
+@media print{:root{--bg:#fff;--card:#fff;--ink:#000}nav,header button,#q,.chips,.acts,.due,.no{display:none!important}.item{break-inside:avoid}}
+#lock,#qr{position:fixed;inset:0;z-index:9;background:var(--bg);padding:48px 24px;text-align:center;overflow:auto}#lock[hidden],#qr[hidden]{display:none}#qr img{width:260px;max-width:100%;image-rendering:pixelated;background:#fff}
+</style></head><body>
+<div id="lock" hidden></div><div id="qr" hidden></div>
+<main>
+<header><h1 id="title"></h1><button id="lang"></button><button id="dark" aria-label="ডার্ক মোড">🌓</button></header>
+<div id="due"></div>
+<div id="view"></div>
+</main>
+<nav id="nav"></nav>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const T={bn:{t:'কোথায় রেখেছি',q:'কী খুঁজছেন?',home:'হোম',add:'যোগ করুন',fav:'প্রিয়',trash:'ট্র্যাশ',all:'সব',name:'জিনিসের নাম',alt:'অন্য নাম (যেমন: key, চাবি)',place:'কোথায় (বাসা → বেডরুম → আলমারি)',note:'নোট',photo:'ছবি',save:'সেভ করুন',edit:'এডিট',del:'মুছুন',back:'ফেরত আনুন',empty:'এখানে কিছু নেই।',need:'নাম ও জায়গা দুটোই লিখুন।',fail:'সেভ করা যায়নি। ছবি ছাড়া চেষ্টা করুন।',folders:'ফোল্ডার',lent:'কাকে ধার দিয়েছেন',ret:'ফেরতের তারিখ',exp:'মেয়াদ শেষের তারিখ',hist:'আগের জায়গা',retdue:'ফেরত নেওয়ার সময়',expdue:'মেয়াদ',close:'বন্ধ করুন',qrhint:'স্ক্রিনশট বা প্রিন্ট করে জায়গাটায় লাগান। তথ্য বদলালে নতুন QR বানান।',noqr:'QR বানানো যায়নি। ইন্টারনেট চালু করে আবার খুলুন।',cloud:'☁️ Drive-এ ব্যাকআপ পাঠান',family:'👪 পরিবারকে পাঠান',sharehint:'শেয়ার মেনু থেকে Drive বা পরিবারের কাউকে বেছে নিন। পাওয়া ফাইল “ব্যাকআপ ফিরিয়ে আনুন” দিয়ে যোগ হবে।',setpin:'🔒 PIN সেট / বদল',unpin:'PIN বন্ধ করুন',pin:'PIN (৪ বা বেশি সংখ্যা, ইংরেজিতে)',open:'খুলুন',wrong:'PIN মেলেনি।',saved:'PIN চালু হয়েছে। ভুলে গেলে ফেরত পাওয়া যাবে না।',forgot:'PIN ভুলে গেছি, সব মুছুন',sure:'সব তথ্য মুছতে আবার চাপুন',more:'আরও',say:'🎤 বলে যোগ করুন',hint:'বলুন: “পাসপোর্ট আছে আলমারিতে”',novoice:'ভয়েস চালু হয়নি। Chrome-এ খুলে মাইক্রোফোনের অনুমতি দিন।',steps:['ঘর / রুম','আসবাব','তাক / ড্রয়ার','আরও নির্দিষ্ট'],rem:'রিমাইন্ডার',recent:'সম্প্রতি যোগ করা',showall:'সব দেখুন',due:'সময় হয়েছে',done:'হয়ে গেছে',cal:'📅 ক্যালেন্ডারে',backup:'ব্যাকআপ নিন',restore:'ব্যাকআপ ফিরিয়ে আনুন',pdf:'PDF / প্রিন্ট',xl:'Excel এক্সপোর্ট',restored:'ব্যাকআপ যোগ হয়েছে।',bad:'ফাইলটি পড়া যায়নি বা সেভ করা যায়নি।',top:'সব জায়গা',remnote:'অ্যাপ বন্ধ থাকলেও মনে করাতে “ক্যালেন্ডারে” চাপুন।',c:['কাগজপত্র','ইলেকট্রনিক্স','চাবি','ঘরের জিনিস','অফিস']},
+en:{t:'Where I kept it',q:'What are you looking for?',home:'Home',add:'Add',fav:'Favorites',trash:'Trash',all:'All',name:'Item name',alt:'Other names (e.g. key, চাবি)',place:'Where (Home → Bedroom → Cupboard)',note:'Note',photo:'Photo',save:'Save',edit:'Edit',del:'Delete',back:'Restore',empty:'Nothing here.',need:'Enter both name and place.',fail:'Could not save. Try without a photo.',folders:'Folders',lent:'Lent to',ret:'Return date',exp:'Expiry date',hist:'Previous places',retdue:'Time to get back',expdue:'Expires',close:'Close',qrhint:'Screenshot or print this and stick it there. Make a new QR after changes.',noqr:'Could not make the QR. Reopen with internet on.',cloud:'☁️ Send backup to Drive',family:'👪 Send to family',sharehint:'Pick Drive or a family member in the share menu. Add a received file with “Restore backup”.',setpin:'🔒 Set / change PIN',unpin:'Turn off PIN',pin:'PIN (4+ digits)',open:'Unlock',wrong:'Wrong PIN.',saved:'PIN is on. It cannot be recovered.',forgot:'Forgot PIN, erase everything',sure:'Tap again to erase everything',more:'More',say:'🎤 Add by voice',hint:'Say: “passport is in the cupboard”',novoice:'Voice did not start. Open in Chrome and allow the microphone.',steps:['Room','Furniture','Shelf / drawer','More detail'],rem:'Reminder',recent:'Recently added',showall:'Show all',due:'Due now',done:'Done',cal:'📅 To calendar',backup:'Back up',restore:'Restore backup',pdf:'PDF / Print',xl:'Export to Excel',restored:'Backup added.',bad:'Could not read or save the file.',top:'All places',remnote:'Tap “To calendar” to be reminded when the app is closed.',c:['Documents','Electronics','Keys','Household','Office']}};
+let S={lang:'bn',dark:false,items:[
+{id:1,name:'পাসপোর্ট',alt:'passport',place:'বেডরুম → আলমারি → দ্বিতীয় তাক',note:'',cat:0,fav:true},
+{id:2,name:'বাড়ির চাবি',alt:'key, চাবি',place:'দরজার পাশের হুক',note:'',cat:2},
+{id:3,name:'কালো ট্রাভেল ব্যাগ',alt:'bag, ব্যাগ',place:'আলমারির উপরের তাক',note:'গত ঈদে ব্যবহার করেছি',cat:3}]};
+try{S=JSON.parse(localStorage.getItem('kr'))||S}catch(e){}
+let tab='home',cat=-1,edit=null,photo='',path=[],all=false,note='';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function store(){push();try{localStorage.setItem('kr',JSON.stringify(S));return true}catch(e){return false}}
+const parts=p=>String(p||'').split(/\s*(?:→|>)\s*/).filter(Boolean);
+const live=()=>S.items.filter(x=>!x.del);
+function card(x){const t=T[S.lang];return `<article class="item">${x.photo?`<img src="${esc(x.photo)}" alt="">`:`<span class="ph">📦</span>`}<div><b>${esc(x.name)}</b><br>📍 ${esc(x.place)}<br><small>${esc(x.note)}${x.id>1e12?' · '+new Date(x.id).toLocaleDateString(S.lang=='bn'?'bn-BD':'en-GB'):''}${x.rem?'<br>⏰ '+esc(x.rem.replace('T',' ')):''}</small>${x.lent?`<small><br>🤝 ${t.lent}: ${esc(x.lent)} ${esc(x.ret)}</small>`:''}${x.exp?`<small><br>📅 ${t.expdue}: ${esc(x.exp)}</small>`:''}${x.hist?.length?`<details><summary>${t.hist}</summary><small>${x.hist.map(y=>`${esc(y.p)} · ${new Date(y.t).toLocaleDateString()} ${esc(y.by)}`).join('<br>')}</small></details>`:''}<div class="acts">${tab=='trash'?`<button data-back="${x.id}">${t.back}</button>`:`<button data-fav="${x.id}" aria-label="${t.fav}">${x.fav?'★':'☆'}</button><button data-qr="${x.id}">QR</button><button data-edit="${x.id}">${t.edit}</button><button data-del="${x.id}">${t.del}</button>${x.rem?`<button data-cal="${x.id}">${t.cal}</button>`:''}`}</div></div></article>`}
+function hear(fn){const R=window.SpeechRecognition||window.webkitSpeechRecognition,fail=()=>{const m=$('msg');if(m)m.textContent=T[S.lang].novoice};if(!R)return fail();const r=new R();r.lang=S.lang=='bn'?'bn-BD':'en-US';r.onresult=e=>fn(e.results[0][0].transcript.replace(/[।.]$/,''));r.onerror=fail;try{r.start()}catch(e){fail()}}
+function download(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+const rows=()=>[['নাম','অন্য নাম','জায়গা','ক্যাটাগরি','নোট','রিমাইন্ডার'],...live().map(x=>[x.name,x.alt,x.place,T[S.lang].c[x.cat],x.note,x.rem].map(v=>String(v||'')))];
+function excel(){if(window.XLSX){const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet(rows()),'Items');XLSX.writeFile(w,'kothay-rekhechi.xlsx')}else download('kothay-rekhechi.csv','\ufeff'+rows().map(r=>r.map(v=>'"'+v.replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv')}
+function ics(x){const f=d=>d.toISOString().replace(/[-:]|\.\d{3}/g,''),d=new Date(x.rem),s=v=>String(v).replace(/[\\;,]/g,'\\$&').replace(/\n/g,' ');download('reminder.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//kr//bn','BEGIN:VEVENT','UID:'+x.id+'@kr','DTSTAMP:'+f(new Date()),'DTSTART:'+f(d),'SUMMARY:'+s(x.name+' — '+x.place),'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:'+s(x.name),'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n'),'text/calendar')}
+function due(){const t=T[S.lang];$('due').innerHTML=live().filter(x=>x.rem&&new Date(x.rem)<=new Date()).map(x=>{if(window.Notification&&Notification.permission=='granted'&&x.told!=x.rem){try{new Notification(x.name,{body:x.place});x.told=x.rem;store()}catch(e){}}return `<div class="due">⏰ ${t.due}: <b>${esc(x.name)}</b> — ${esc(x.place)} <button data-done="${x.id}">${t.done}</button></div>`}).join('');
+const day=n=>new Date(Date.now()+n*864e5-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+for(const x of live()){if(x.lent&&x.ret&&x.ret<=day(0))$('due').innerHTML+=`<div class="due">🤝 ${t.retdue}: <b>${esc(x.name)}</b> — ${esc(x.lent)}</div>`;if(x.exp&&x.exp<=day(30))$('due').innerHTML+=`<div class="due">📅 ${t.expdue}: <b>${esc(x.name)}</b> — ${esc(x.exp)}</div>`}}
+const hash=s=>{let n=2166136261;for(const c of 'kr:'+s)n=Math.imul(n^c.charCodeAt(0),16777619);return n>>>0};
+const data=()=>JSON.stringify({...S,pin:undefined,fam:undefined});
+function lock(){if(!S.pin)return;const t=T[S.lang],l=$('lock');l.innerHTML=`<h2>🔒 ${t.t}</h2><input id="key" type="password" inputmode="numeric" placeholder="${t.pin}" aria-label="${t.pin}"><p id="lmsg" role="alert"></p><p><button class="primary" id="unlock">${t.open}</button></p><p><button id="wipe">${t.forgot}</button></p>`;l.hidden=false;$('qr').hidden=true;document.querySelector('main').inert=$('nav').inert=true}
+function showqr(text){const t=T[S.lang],o=$('qr');let img=`<p>${t.noqr}</p>`;try{qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];const c=qrcode(0,'M');c.addData(text.length>500?text.slice(0,500)+'…':text);c.make();img=`<img src="${c.createDataURL(5,20)}" alt="QR">`}catch(e){}o.innerHTML=`${img}<p>${esc(text.split('\n')[0])}</p><p><small>${t.qrhint}</small></p><button id="close">${t.close}</button>`;o.hidden=false}
+async function share(){const f=new File([data()],'kothay-rekhechi-backup.txt',{type:'text/plain'});try{if(navigator.canShare&&navigator.canShare({files:[f]}))return await navigator.share({files:[f]})}catch(e){if(e.name=='AbortError')return}download(f.name,f,'text/plain')}
+const STOP='কোথায় কই আমার আমি রেখেছি আছে রাখা টা where is my the are did i keep put'.split(' ');
+const SYN=['চাবি key keys','পাসপোর্ট passport','ব্যাগ bag luggage','চশমা glasses spectacles','ওষুধ ঔষধ medicine','চার্জার charger','দলিল কাগজ document papers','মোবাইল ফোন phone mobile','টাকা money cash','ঘড়ি watch clock','আলমারি cupboard wardrobe almirah','ড্রয়ার drawer'].map(s=>s.split(' '));
+function near(w,s){if(s.includes(w))return true;const b=w.replace(/(গুলো|টার|টা|টি|ের|র)$/,'');return[b,...SYN.filter(g=>g.includes(w)||g.includes(b)).flat()].some(v=>v.length>1&&s.includes(v))||(w.length>4&&s.split(/\s+/).some(v=>v.length==w.length&&[...w].filter((c,i)=>c!=v[i]).length==1))}
+function render(){
+const t=T[S.lang];document.documentElement.dataset.theme=S.dark?'dark':'light';
+$('title').textContent=t.t;$('lang').textContent=S.lang=='bn'?'EN':'বাং';
+$('nav').innerHTML=['home','folders','add','fav','more'].map(k=>`<button data-tab="${k}" class="${tab==k?'on':''}">${t[k]}</button>`).join('');
+due();
+if(tab=='add'){const x=edit||{};photo=x.photo||'';
+const p=parts(x.place);if(p.length>4)p.splice(3,9,p.slice(3).join(' → '));
+const inp=(k,ph,v,extra='')=>`<input id="f_${k}" placeholder="${ph}" aria-label="${ph}" value="${esc(v)}" ${extra}>`;
+const mic=(k,h)=>`<div class="row">${h}<button data-mic="${k}" aria-label="🎤 ${k}">🎤</button></div>`;
+$('view').innerHTML=`<p><button id="say">${t.say}</button><br><small>${t.hint}</small></p>`+mic('name',inp('name',t.name,x.name))+inp('alt',t.alt,x.alt)+`<p>${t.place}</p>`+t.steps.map((s,i)=>mic('p'+i,inp('p'+i,(i+1)+'. '+s,p[i],`list="l${i}"`))+`<datalist id="l${i}">${[...new Set(live().map(y=>parts(y.place)[i]).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('')+inp('note',t.note,x.note)+
+`<select id="f_cat">${t.c.map((c,i)=>`<option value="${i}" ${x.cat==i?'selected':''}>${c}</option>`).join('')}</select><label>${t.rem}${inp('rem',t.rem,x.rem,'type="datetime-local"')}</label><small>${t.remnote}</small><br>${inp('lent',t.lent,x.lent)}<label>${t.ret}${inp('ret',t.ret,x.ret,'type="date"')}</label><label>${t.exp}${inp('exp',t.exp,x.exp,'type="date"')}</label><label>${t.photo}<input type="file" id="f_photo" accept="image/*"></label><p id="msg" role="alert"></p><button class="primary" id="save">${t.save}</button>`;return}
+if(tab=='more'){$('view').innerHTML=`<p><button id="backup">${t.backup}</button><label class="row">${t.restore}<input type="file" id="f_restore" accept=".json,.txt,application/json,text/plain"></label><button id="pdf">${t.pdf}</button><button id="xl">${t.xl}</button><button data-tab="trash">${t.trash}</button></p><input id="newpin" type="password" inputmode="numeric" placeholder="${t.pin}" aria-label="${t.pin}"><p><button id="setpin">${t.setpin}</button>${S.pin?`<button id="unpin">${t.unpin}</button>`:''}</p><p id="msg" role="status">${note}</p>${panel()}`;note='';return}
+if(tab=='folders'){const inside=live().filter(x=>path.every((v,i)=>parts(x.place)[i]==v)),n={};inside.forEach(x=>{const k=parts(x.place)[path.length];if(k)n[k]=(n[k]||0)+1});
+$('view').innerHTML=`<p>${[t.top,...path].map((v,i)=>`<button data-up="${i}">${esc(v)}</button>`).join('›')}</p>`+Object.keys(n).map(k=>`<p><button data-open="${esc(k)}">📁 ${esc(k)} (${n[k]})</button></p>`).join('')+(path.length?`<button id="fqr">QR</button>`:'')+inside.filter(x=>parts(x.place).length==path.length).map(card).join('');return}
+$('view').innerHTML=(tab=='trash'?`<h2>${t.trash}</h2>`:`<div class="row"><input id="q" type="search" placeholder="${t.q}" aria-label="${t.q}"><button data-mic="q" aria-label="🎤">🎤</button></div><p id="msg" role="alert"></p><div class="chips">${[t.all,...t.c].map((c,i)=>`<button data-cat="${i-1}" class="${cat==i-1?'on':''}">${c}</button>`).join('')}</div>`)+'<div id="list"></div>';
+list()}
+function list(){
+const t=T[S.lang],q=($('q')?.value||'').trim().toLowerCase().normalize('NFC').split(/[\s?？।,]+/).filter(w=>!STOP.map(v=>v.normalize('NFC')).includes(w));
+let r=S.items.filter(x=>{const s=[x.name,x.alt,x.place,x.note].join(' ').toLowerCase().normalize('NFC');return(tab=='trash'?x.del:!x.del&&(tab!='fav'||x.fav)&&(cat<0||x.cat==cat))&&q.every(w=>near(w.normalize('NFC'),s))}).sort((a,b)=>b.id-a.id);
+const recent=tab=='home'&&cat<0&&!q.length&&!all,more=recent&&r.length>5;if(more)r=r.slice(0,5);
+$('list').innerHTML=(recent?`<h3>${t.recent}</h3>`:'')+(r.map(card).join('')||`<p>${t.empty}</p>`)+(more?`<button id="all">${t.showall}</button>`:'')}
+document.addEventListener('input',e=>{if(e.target.id=='q')list()});
+document.addEventListener('change',async e=>{
+if(e.target.id=='f_restore'&&e.target.files[0]){if(edit&&edit.place!=place)x.hist=[{p:edit.place,t:Date.now(),by:auth?.currentUser?.email||''},...(edit.hist||[])].slice(0,10);
+const old=S.items;try{const d=JSON.parse(await e.target.files[0].text()),m=new Map(S.items.map(x=>[x.id,x]));
+for(const x of d.items){if(!Number(x.id)||!x.name||!x.place)continue;if((m.get(Number(x.id))?.upd||0)>(x.upd||0))continue;m.set(Number(x.id),{...x,id:Number(x.id),cat:Number(x.cat)||0,photo:/^data:image\//.test(x.photo)?x.photo:''})}
+S.items=[...m.values()];if(!store())throw 0;note=T[S.lang].restored}catch(err){S.items=old;note=T[S.lang].bad}render();return}
+if(e.target.id!='f_photo'||!e.target.files[0])return;
+const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,400/Math.max(img.width,img.height));c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.7)};img.src=URL.createObjectURL(e.target.files[0])});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.c){cloud(d.c);return}const f=id=>S.items.find(x=>x.id==id);
+if(b.id=='unlock'){if(hash($('key').value)==S.pin){$('lock').hidden=true;document.querySelector('main').inert=$('nav').inert=false}else $('lmsg').textContent=T[S.lang].wrong;return}
+if(b.id=='wipe'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent=T[S.lang].sure;return}S.items=[];delete S.pin;delete S.fam;halt();store();(auth?auth.signOut():Promise.resolve()).finally(()=>location.reload());return}
+if(b.id=='close'){$('qr').hidden=true;return}
+if(d.qr){const x=f(d.qr);showqr(x.name+'\n📍 '+x.place);return}
+if(b.id=='fqr'){showqr(path.join(' → ')+'\n'+live().filter(x=>path.every((v,i)=>parts(x.place)[i]==v)).map(x=>'• '+x.name).join('\n'));return}
+if(b.id=='cloud'||b.id=='family'){share();return}
+if(b.id=='setpin'){const v=$('newpin').value;if(!/^\d{4,}$/.test(v)){$('msg').textContent=T[S.lang].pin;return}S.pin=hash(v);note=T[S.lang].saved;store();render();return}
+if(b.id=='unpin'){delete S.pin;store();render();return}
+for(const k of ['fav','del','back','done'])if(d[k]&&f(d[k]))f(d[k]).upd=Date.now();
+if(d.mic){const k=d.mic;hear(s=>{const i=$(k=='q'?'q':'f_'+k);i.value=s;if(k=='q')list()});return}
+if(b.id=='say'){hear(s=>{const [n,...p]=s.split(/\s*(?:,| আছে | রাখা | রাখলাম | is in | is on )\s*/);$('f_name').value=n;if(p.length)$('f_p0').value=p.join(' ')});return}
+if(b.id=='backup'){download('kothay-rekhechi-backup.json',data(),'application/json');return}
+if(b.id=='pdf'){tab='home';all=true;cat=-1;render();window.print();return}
+if(b.id=='xl'){excel();return}
+if(d.cal){ics(f(d.cal));return}
+if(d.tab){tab=d.tab;edit=null;all=false;path=[]}
+else if(d.open)path.push(d.open);
+else if(d.up)path=path.slice(0,+d.up);
+else if(b.id=='all')all=true;
+else if(d.done)delete f(d.done).rem;
+else if(d.cat)cat=+d.cat;
+else if(b.id=='lang')S.lang=S.lang=='bn'?'en':'bn';
+else if(b.id=='dark')S.dark=!S.dark;
+else if(d.fav)f(d.fav).fav=!f(d.fav).fav;
+else if(d.del)f(d.del).del=true;
+else if(d.back)f(d.back).del=false;
+else if(d.edit){edit=f(d.edit);tab='add'}
+else if(b.id=='save'){const v=k=>$('f_'+k).value.trim(),place=[0,1,2,3].map(i=>v('p'+i)).filter(Boolean).join(' → ');
+if(!v('name')||!place){$('msg').textContent=T[S.lang].need;return}
+const x={...(edit||{id:Date.now()}),name:v('name'),alt:v('alt'),place,rem:v('rem'),lent:v('lent'),ret:v('ret'),exp:v('exp'),note:v('note'),cat:+v('cat'),photo,upd:Date.now()};
+const old=S.items;S.items=[...old.filter(i=>i.id!=x.id),x];
+if(x.rem&&window.Notification&&Notification.permission=='default')Notification.requestPermission();
+if(!store()){S.items=old;$('msg').textContent=T[S.lang].fail;return}
+tab='home';edit=null;cat=-1}
+else return;
+if(b.id=='lang'&&tab=='add'){const k=['name','alt','p0','p1','p2','p3','note','cat','rem','lent','ret','exp'],v=k.map(i=>$('f_'+i).value),p=photo;render();k.forEach((i,n)=>$('f_'+i).value=v[n]);photo=p;return}
+if(b.id=='dark'&&tab=='add'){document.documentElement.dataset.theme=S.dark?'dark':'light';store();return}
+store();render()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)lock()});
+const C={bn:{h:'☁️ পরিবার সিঙ্ক',em:'ইমেইল',pw:'পাসওয়ার্ড (৬+ অক্ষর)',in:'লগইন',up:'নতুন অ্যাকাউন্ট',rs:'পাসওয়ার্ড ভুলে গেছি',out:'লগআউট',ver:'ইমেইলে পাঠানো লিংকে চাপুন, তারপর নিচের বোতাম চাপুন।',chk:'যাচাই করেছি',add:'সদস্য যোগ করুন',on:'সিঙ্ক চালু',sent:'ইমেইল পাঠানো হয়েছে।',added:'যোগ হয়েছে। তিনি এই ইমেইলে অ্যাকাউন্ট খুলে লগইন করবেন।',off:'Firebase লোড হয়নি। ইন্টারনেট চালু করে আবার খুলুন।',err:'হয়নি: '},
+en:{h:'☁️ Family sync',em:'Email',pw:'Password (6+ characters)',in:'Log in',up:'Create account',rs:'Forgot password',out:'Log out',ver:'Tap the link sent to your email, then the button below.',chk:'I have verified',add:'Add member',on:'Sync is on',sent:'Email sent.',added:'Added. They should create an account with this email and log in.',off:'Firebase did not load. Reopen with internet on.',err:'Failed: '}};
+let auth=null,db=null,fam=null,stop=null,seen={},ready=false,members=[],owner=false,status='';
+const clean=x=>{const {told,...y}=x;return JSON.parse(JSON.stringify(y))};
+const sig=x=>JSON.stringify(clean(x),Object.keys(clean(x)).sort());
+function say(m){status=m;const e=$('cmsg');if(e)e.textContent=m}
+const oops=e=>say(C[S.lang].err+(e.code||e.message));
+function push(){if(!ready)return;for(const x of S.items){if(x.id<1e12&&!x.upd)continue;const s=sig(x);if(seen[x.id]===s)continue;seen[x.id]=s;fam.collection('items').doc(String(x.id)).set(clean(x)).catch(e=>{delete seen[x.id];oops(e)})}}
+function halt(){if(stop)stop();stop=null;fam=null;ready=false;seen={};members=[];owner=false}
+async function connect(u){halt();if(!u||!u.emailVerified)return;
+const col=db.collection('families'),q=await col.where('members','array-contains',u.email).get();
+const other=q.docs.find(d=>d.data().owner!=u.uid),mine=q.docs.find(d=>d.id==u.uid),d=other||mine;
+if(!d)await col.doc(u.uid).set({owner:u.uid,members:[u.email]});
+fam=col.doc(d?d.id:u.uid);owner=!other;members=d?d.data().members:[u.email];
+if(S.fam&&S.fam!=fam.id&&S.fam!=u.uid)S.items=[];S.fam=fam.id;
+stop=fam.collection('items').onSnapshot({includeMetadataChanges:true},snap=>{
+for(const c of snap.docChanges()){const r=c.doc.data(),id=Number(r.id);if(c.type=='removed'||!id)continue;
+const x={...r,id,cat:Number(r.cat)||0,photo:/^data:image\//.test(r.photo)?r.photo:''},i=S.items.findIndex(y=>y.id==id);
+if(i<0){S.items.push(x);seen[id]=sig(x)}else if((x.upd||0)>=(S.items[i].upd||0)){S.items[i]=x;seen[id]=sig(x)}}
+if(!snap.metadata.fromCache)ready=true;
+store();if($('list'))list();else if(tab=='folders')render();due()},oops);
+if(tab=='more')render()}
+function panel(){const c=C[S.lang],u=auth&&auth.currentUser;let h;
+if(!auth)h=`<p>${c.off}</p>`;
+else if(!u)h=`<input id="em" type="email" placeholder="${c.em}" aria-label="${c.em}"><input id="pw" type="password" placeholder="${c.pw}" aria-label="${c.pw}"><button class="primary" data-c="in">${c.in}</button><button data-c="up">${c.up}</button><button data-c="rs">${c.rs}</button>`;
+else h=`<p>${esc(u.email)}</p>`+(!u.emailVerified?`<p>${c.ver}</p><button class="primary" data-c="chk">${c.chk}</button>`:`<p>✅ ${c.on}<br><small>${members.map(esc).join(', ')}</small></p>`+(owner?`<input id="mem" type="email" placeholder="${c.em}" aria-label="${c.em}"><button data-c="add">${c.add}</button>`:''))+`<button data-c="out">${c.out}</button>`;
+return `<h3>${c.h}</h3>${h}<p id="cmsg" role="status">${esc(status)}</p>`}
+async function cloud(k){const c=C[S.lang],v=i=>($(i)?.value||'').trim();say('…');try{
+if(k=='in')await auth.signInWithEmailAndPassword(v('em'),$('pw').value);
+if(k=='up'){const r=await auth.createUserWithEmailAndPassword(v('em'),$('pw').value);await r.user.sendEmailVerification();say(c.sent);return}
+if(k=='rs'){await auth.sendPasswordResetEmail(v('em'));say(c.sent);return}
+if(k=='chk'){const u=auth.currentUser;await u.reload();await u.getIdToken(true);await connect(auth.currentUser);say('');render();return}
+if(k=='add'){const m=v('mem').toLowerCase();if(!m)return say('');await fam.update({members:firebase.firestore.FieldValue.arrayUnion(m)});members=[...new Set([...members,m])];status=c.added;render();return}
+if(k=='out'){halt();await auth.signOut()}
+say('')}catch(e){oops(e)}}
+function boot(){try{firebase.initializeApp({apiKey:"AIzaSyBF9wPsLJRSlGWfYPTRnuzPSoPZTdaRJCA",authDomain:"find-1341e.firebaseapp.com",projectId:"find-1341e",storageBucket:"find-1341e.firebasestorage.app",messagingSenderId:"1037116462062",appId:"1:1037116462062:web:6554aa208f97bb0f4b74ff"});auth=firebase.auth();db=firebase.firestore();db.enablePersistence().catch(()=>{});
+auth.onAuthStateChanged(u=>connect(u).catch(oops).finally(()=>{if(tab=='more')render()}))}catch(e){auth=null}}
+render();lock();boot();if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');setInterval(due,30000);
+</script></body></html>
