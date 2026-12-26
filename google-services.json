@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "1037116462062",
+    "project_id": "find-1341e",
+    "storage_bucket": "find-1341e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1037116462062:android:7f84d4bc1a5061b34b74ff",
+        "android_client_info": {
+          "package_name": "io.github.sakibura3.findthings"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1037116462062-6tl8rgmaai655rced3ntlcn635rkdf7q.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDBwR8hnaNdLdzLrffDXOXmEIujlrTqH1w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1037116462062-6tl8rgmaai655rced3ntlcn635rkdf7q.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
