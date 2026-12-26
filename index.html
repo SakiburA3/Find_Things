@@ -75,7 +75,7 @@ function near(w,s){if(s.includes(w))return true;const b=w.replace(/(গুলো
 let popping=false,swap=false;
 function track(){const s=JSON.stringify({tab,path});if(popping||history.state===s)return;history[history.state===null||swap?'replaceState':'pushState'](s,'');swap=false}
 addEventListener('popstate',e=>{$('qr').hidden=true;if(!e.state)return;const s=JSON.parse(e.state);popping=true;tab=s.tab;path=s.path;edit=null;all=false;render();popping=false});
-const AI_URL=''; // এখানে আপনার Cloudflare Worker-এর লিংক বসান
+const AI_URL='https://kothay-ai.sakiburrahman160.workers.dev'; // এখানে আপনার Cloudflare Worker-এর লিংক বসান
 async function ask(partsIn){const r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({parts:partsIn})});const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);return JSON.parse(j.candidates[0].content.parts.map(p=>p.text||'').join(''))}
 async function extra(k){const t=T[S.lang],m=s=>{const e=k=='push'&&$('pmsg')||$('msg')||$('cmsg');if(e)e.textContent=s};try{
 if(k=='push'){if(!fam||!auth.currentUser)return m(t.needin);if(NATIVE){const r=await P.PushNotifications.requestPermissions();if(r.receive!='granted')return m('✕ permission');m('⏳');return P.PushNotifications.register()}if(!('Notification'in window)||!('serviceWorker'in navigator))return m('✕ unsupported');m('⏳ 1/3');
