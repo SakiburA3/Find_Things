@@ -17,8 +17,14 @@ jobs:
       - run: mkdir www && cp index.html manifest.json icon-192.png icon-512.png www/
       - run: npx cap add android
       - run: cp google-services.json android/app/
-      - name: AdMob test app id
-        run: sed -i 's#</application>#<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/></application>#' android/app/src/main/AndroidManifest.xml
+      - name: target Android 16 (API 36) and set version code
+        run: |
+          sed -i -E 's/(compileSdkVersion|targetSdkVersion) = [0-9]+/\1 = 36/' android/variables.gradle
+          sed -i -E "s/(com.android.tools.build:gradle:)[0-9.]+/\18.9.1/" android/build.gradle
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          grep -q 'targetSdkVersion = 36' android/variables.gradle
+          grep -q 'com.android.tools.build:gradle:8.9.1' android/build.gradle
+          grep -q 'versionCode ${{ github.run_number }}' android/app/build.gradle
       - name: icon
         run: |
           R=android/app/src/main/res
@@ -29,3 +35,19 @@ jobs:
         with:
           name: kothay-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: build release AAB
+        run: cd android && ./gradlew bundleRelease
+      - name: sign AAB
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Add the KEYSTORE_BASE64 and KEYSTORE_PASSWORD secrets"; exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass:env KEYSTORE_PASSWORD -sigalg SHA256withRSA -digestalg SHA-256 android/app/build/outputs/bundle/release/app-release.aab upload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kothay-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
