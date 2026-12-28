@@ -24,7 +24,31 @@ nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px
 nav button{flex:1;max-width:120px;padding:8px 4px;font-size:.95rem}
 .row{display:flex;gap:8px;margin-bottom:10px}.row input{margin:0;min-width:0}.row button{flex:none}
 #view button{margin-right:6px;margin-bottom:6px}.due{border:2px solid #c2691c;border-radius:14px;padding:10px;margin-top:10px;background:var(--card)}
-@media print{:root{--bg:#fff;--card:#fff;--ink:#000}nav,header button,#q,.chips,.acts,.due,.no{display:none!important}.item{break-inside:avoid}}
+#view:has(#backup)>p:first-child{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#view:has(#backup)>p:first-child>:is(#backup,label,[data-tab]){grid-column:1/-1}
+#view:has(#backup)>p:first-child>*{margin:0;min-width:0}
+#view:has(#backup)>p:first-child>label{flex-direction:column;align-items:stretch}
+#view:has(#backup)>button,#view:has(#backup)>p:not(:first-child)>button:not([data-c=rm]){display:block;width:100%;margin:0 0 8px}
+#view:has(#backup) :is(button,#f_restore){background:color-mix(in srgb,var(--c,var(--g)) 13%,var(--card));border-color:color-mix(in srgb,var(--c,var(--g)) 45%,var(--card))}
+#view:has(#backup) :is(#backup,.primary){background:var(--g);border-color:var(--g);color:var(--on)}
+#view:has(#backup) #pdf{--c:#c4462f}#view:has(#backup) #xl{--c:#1e8a4c}
+#view:has(#backup) :is([data-tab=trash],[data-c=del],[data-c=rm],#unpin){--c:#c4462f}
+#view:has(#backup) #setpin{--c:#2f6fb5}#view:has(#backup) #push{--c:#c2891c}
+#view:has(#backup) h3{color:var(--g)}
+.eyebox{position:relative;margin-bottom:10px}#view .eyebox input{margin:0;padding-right:56px}
+#view .eyebox button{position:absolute;right:4px;top:4px;bottom:4px;width:48px;margin:0;padding:0;border:0!important;background:none!important}
+nav button::before{display:block;font-size:1.25rem;line-height:1.4}
+nav [data-tab=home]::before{content:'🏠'}nav [data-tab=folders]::before{content:'📁'}nav [data-tab=add]::before{content:'➕'}nav [data-tab=fav]::before{content:'⭐'}nav [data-tab=more]::before{content:'☰'}
+#view:has(#backup) label.row{position:relative;justify-content:center;text-align:center;padding:10px 14px;margin:0;border-radius:12px;cursor:pointer;border:1px solid color-mix(in srgb,var(--g) 45%,var(--card));background:color-mix(in srgb,var(--g) 13%,var(--card))}
+#view:has(#backup) #f_restore{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#view:has(#backup) label.row:focus-within{outline:2px solid var(--g)}
+#undo{position:fixed;left:12px;right:12px;bottom:calc(100px + env(safe-area-inset-bottom,0px));max-width:456px;margin:auto;z-index:5;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:var(--ink);color:var(--bg)}
+#undo[hidden]{display:none}#undo button{flex:none;background:var(--card);color:var(--ink)}
+#view .item img{cursor:zoom-in}
+#zoom{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:16px}#zoom[hidden]{display:none}
+#zoom img{width:100%;height:100%;object-fit:contain}#zoom button{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px}
+#places{flex-wrap:wrap}#view #places button{font-size:.95rem;white-space:normal;margin:0}
+@media print{:root{--bg:#fff;--card:#fff;--ink:#000}nav,header button,#q,.chips,.acts,.due,.no,#sort{display:none!important}.item{break-inside:avoid}}
 #lock,#qr,#guide{position:fixed;inset:0;z-index:9;background:var(--bg);padding:48px 24px;text-align:center;overflow:auto}#guide[hidden],#lock[hidden],#qr[hidden]{display:none}#qr img{width:260px;max-width:100%;image-rendering:pixelated;background:#fff}
 #msg:not(:empty),#pmsg:not(:empty),#cmsg:not(:empty),#lmsg:not(:empty){border:2px solid #c2691c;border-radius:12px;background:var(--card);padding:8px 12px;margin:8px 0;font-weight:600;scroll-margin:90px 0 170px}
 </style></head><body>
@@ -246,4 +270,67 @@ const watch=new MutationObserver(list=>{const found=new Set();for(const r of lis
 const a=at&&$('view').querySelector(at);if(!a)return;for(const m of found){if((m.id=='cmsg')!=at.startsWith('[data-c'))continue;const r=a.closest('.row')||a;if(r.nextElementSibling!==m)r.after(m);m.scrollIntoView({block:'nearest'})}watch.takeRecords()});
 watch.observe($('view'),{childList:true,subtree:true});
 render();lock();boot();if(!getn('krguide')&&!S.pin&&!S.items.some(x=>x.id>1e12))guide();deeplink();nativeInit();if(!NATIVE&&'serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');setInterval(due,30000);
-</script></body></html>
+</script><script>
+(()=>{const view=document.getElementById('view');
+function eyes(){for(const i of view.querySelectorAll('#pw,#dpw')){if(i.parentNode.className=='eyebox')continue;
+const w=document.createElement('div'),b=document.createElement('button');w.className='eyebox';b.type='button';
+const set=on=>{i.type=on?'text':'password';b.textContent=on?'🙈':'👁️';b.setAttribute('aria-label',on?'পাসওয়ার্ড লুকান':'পাসওয়ার্ড দেখুন')};
+b.onclick=e=>{e.stopPropagation();set(i.type=='password')};set(false);i.before(w);w.append(i,b)}}
+new MutationObserver(eyes).observe(view,{childList:true,subtree:true});eyes()})();
+</script>
+<script>
+(()=>{const bn=()=>S.lang=='bn',L=(a,b)=>bn()?a:b,original=say;let action='',timer;
+const errors=[[/invalid-credential|wrong-password|user-not-found|invalid-login/,'ইমেইল বা পাসওয়ার্ড ভুল।','Wrong email or password.'],
+[/invalid-email|missing-email/,'সঠিক ইমেইল লিখুন।','Enter a valid email.'],
+[/missing-password/,'পাসওয়ার্ড লিখুন।','Enter the password.'],
+[/email-already-in-use/,'এই ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে।','This email already has an account.'],
+[/weak-password/,'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন।','Use at least 6 characters.'],
+[/too-many-requests/,'অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার করুন।','Too many tries. Wait a while.'],
+[/network-request-failed|unavailable/,'ইন্টারনেট সংযোগ নেই।','No internet connection.'],
+[/operation-not-supported/,'ফাইল সরাসরি খুলে লগইন হয় না। ওয়েবসাইট থেকে খুলুন।','Login does not work from a file. Open the website.']];
+say=m=>{clearTimeout(timer);
+if(m=='…'){m=action=='in'?L('লগইন হচ্ছে…','Logging in…'):L('অপেক্ষা করুন…','Please wait…');const busy=m;
+timer=setTimeout(()=>{if(status==busy)original(/^(file|content):/.test(location.protocol)?L(errors[7][1],errors[7][2]):L('উত্তর আসছে না। ইন্টারনেট দেখে আবার চেষ্টা করুন।','No reply. Check the internet and try again.'))},15000)}
+else{const e=errors.find(e=>m.startsWith(C[S.lang].err)&&e[0].test(m));if(e)m=L(e[1],e[2])}
+original(m)};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.c)action=b.dataset.c},true);
+const bar=document.createElement('div');bar.id='undo';bar.hidden=true;bar.setAttribute('role','status');document.body.append(bar);let hide;
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.del){const t=document.createElement('span'),u=document.createElement('button');t.textContent=L('মুছে ফেলা হয়েছে।','Deleted.');u.textContent=T[S.lang].back;u.dataset.back=b.dataset.del;bar.replaceChildren(t,u);bar.hidden=false;clearTimeout(hide);hide=setTimeout(()=>bar.hidden=true,6000)}
+else if(bar.contains(b))bar.hidden=true})})();
+</script>
+<script>
+(()=>{const L=(a,b)=>S.lang=='bn'?a:b,oldList=list,oldRender=render,oldCard=card;
+let order='new';try{order=localStorage.getItem('krsort')||'new'}catch(e){}
+const addButton=()=>`<button data-tab="add" class="primary">➕ ${T[S.lang].add}</button>`;
+card=x=>{const h=oldCard(x);return tab=='trash'?h:h.replace(/<\/div><\/div><\/article>$/,`<button data-share="${x.id}">📤 ${L('শেয়ার','Share')}</button></div></div></article>`)};
+list=()=>{if(tab=='home'&&order!='new')all=true;oldList();const box=$('list');
+if(order!='new'&&tab!='trash'){const item=a=>S.items.find(x=>x.id==a.querySelector('[data-fav]').dataset.fav);
+[...box.querySelectorAll('.item')].sort((a,b)=>order=='old'?item(a).id-item(b).id:item(a).name.localeCompare(item(b).name,'bn')).forEach(a=>box.append(a))}
+if(tab!='trash'&&!box.querySelector('.item'))box.insertAdjacentHTML('beforeend',addButton())};
+const form=()=>JSON.stringify([...['name','alt','p0','p1','p2','p3','note','cat','rem','lent','ret','exp'].map(k=>$('f_'+k).value),photo]);
+let base=null;const dirty=()=>tab=='add'&&base!==null&&form()!=base;
+render=()=>{oldRender();
+if(tab=='add'){if(base===null)base=form();
+const count={};live().forEach(x=>{const k=parts(x.place).join(' → ');if(k)count[k]=(count[k]||0)+1});
+const top=Object.keys(count).sort((a,b)=>count[b]-count[a]).slice(0,5);
+if(top.length)$('f_p0').closest('.row').insertAdjacentHTML('beforebegin',`<div id="places" class="chips">${top.map(k=>`<button type="button" data-place="${esc(k)}">📍 ${esc(k)}</button>`).join('')}</div>`)}
+else{base=null;
+if((tab=='home'||tab=='fav')&&$('list')){$('list').insertAdjacentHTML('beforebegin',`<select id="sort" aria-label="${L('সাজান','Sort')}"><option value="new">${L('নতুন আগে','Newest first')}</option><option value="old">${L('পুরনো আগে','Oldest first')}</option><option value="name">${L('নাম অনুযায়ী','By name')}</option></select>`);$('sort').value=order}
+if(tab=='folders'&&!live().length)$('view').insertAdjacentHTML('beforeend',addButton())}};
+document.addEventListener('change',e=>{if(e.target.id!='sort')return;order=e.target.value;try{localStorage.setItem('krsort',order)}catch(x){}all=false;list()});
+const zoom=document.createElement('div');zoom.id='zoom';zoom.hidden=true;zoom.innerHTML='<img alt=""><button type="button">✕</button>';document.body.append(zoom);
+zoom.onclick=e=>{e.stopPropagation();zoom.hidden=true};
+addEventListener('keydown',e=>{if(e.key=='Escape')zoom.hidden=true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)zoom.hidden=true});
+document.addEventListener('click',e=>{const b=e.target.closest('button');
+if(b&&b.dataset.tab&&dirty()){if(!confirm(L('লেখা সেভ হয়নি। বের হয়ে যাবেন?','Not saved. Leave anyway?'))){e.stopImmediatePropagation();return}base=null}
+if(e.target.matches('#view .item img')){zoom.querySelector('img').src=e.target.src;zoom.hidden=false}
+if(!b)return;
+if(b.dataset.place){const v=parts(b.dataset.place);if(v.length>4)v.splice(3,9,v.slice(3).join(' → '));[0,1,2,3].forEach(i=>$('f_p'+i).value=v[i]||'')}
+if(b.dataset.share){const x=S.items.find(i=>i.id==b.dataset.share),text=x.name+'\n📍 '+x.place,wa=()=>window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+if(navigator.share)navigator.share({text}).catch(err=>{if(err.name!='AbortError')wa()});else wa()}},true);
+addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
+render()})();
+</script>
+</body></html>
