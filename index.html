@@ -190,7 +190,10 @@ $('msg').textContent='…';await setKey(v);note=T[S.lang].saved;store();await qu
 if(fam&&db){halt();try{await db.terminate();await db.clearPersistence()}catch(e){}location.reload();return}render()}
 const parts=p=>String(p||'').split(/\s*(?:→|>)\s*/).filter(Boolean);
 const live=()=>S.items.filter(x=>!x.del);
-function card(x){const t=T[S.lang];return `<article class="item">${x.photo?`<img src="${esc(x.photo)}" alt="">`:`<span class="ph">📦</span>`}<div><b>${esc(x.name)}</b><br>📍 ${esc(x.place)}<br><small>${esc(x.note)}${x.id>1e12?' · '+new Date(x.id).toLocaleDateString(S.lang=='bn'?'bn-BD':'en-GB'):''}${x.rem?'<br>⏰ '+esc(x.rem.replace('T',' ')):''}</small>${x.lent?`<small><br>🤝 ${t.lent}: ${esc(x.lent)} ${esc(x.ret)}</small>`:''}${x.exp?`<small><br>📅 ${t.expdue}: ${esc(x.exp)}</small>`:''}${x.hist?.length?`<details><summary>${t.hist}</summary><small>${x.hist.map(y=>`${esc(y.p)} · ${new Date(y.t).toLocaleDateString(S.lang=='bn'?'bn-BD':'en-GB')} ${esc(y.by)}`).join('<br>')}</small></details>`:''}<div class="acts">${tab=='trash'?`<button data-back="${x.id}">${t.back}</button><button data-purge="${x.id}">${t.purge}</button>`:`<button data-fav="${x.id}" aria-label="${t.fav}">${x.fav?'★':'☆'}</button><button data-qr="${x.id}">QR</button><button data-edit="${x.id}">${t.edit}</button><button data-del="${x.id}">${t.del}</button>${x.rem?`<button data-cal="${x.id}">${t.cal}</button>`:''}<button data-share="${x.id}">📤 ${L('শেয়ার','Share')}</button>`}</div></div></article>`}
+// family members may only view what the owner shared
+const viewer=()=>!!S.fam&&S.fam!=S.who,own=x=>!!S.me&&x.by==S.me,isRo=x=>!!(x&&x.ro&&viewer()&&!own(x)),noteRo=n=>!!(n&&n.sh&&viewer()&&!own(n));
+const roMsg=()=>L('অন্যের যোগ করা তথ্য বদলানো বা মোছা যাবে না।','You cannot change or delete what others added.');
+function card(x){const t=T[S.lang];return `<article class="item">${x.photo?`<img src="${esc(x.photo)}" alt="">`:`<span class="ph">📦</span>`}<div><b>${esc(x.name)}</b><br>📍 ${esc(x.place)}<br><small>${esc(x.note)}${x.id>1e12?' · '+new Date(x.id).toLocaleDateString(S.lang=='bn'?'bn-BD':'en-GB'):''}${x.rem?'<br>⏰ '+esc(x.rem.replace('T',' ')):''}</small>${x.lent?`<small><br>🤝 ${t.lent}: ${esc(x.lent)} ${esc(x.ret)}</small>`:''}${x.exp?`<small><br>📅 ${t.expdue}: ${esc(x.exp)}</small>`:''}${x.hist?.length?`<details><summary>${t.hist}</summary><small>${x.hist.map(y=>`${esc(y.p)} · ${new Date(y.t).toLocaleDateString(S.lang=='bn'?'bn-BD':'en-GB')} ${esc(y.by)}`).join('<br>')}</small></details>`:''}${S.fam&&(x.priv||viewer())?`<small><br>${x.priv?'🔒 '+L('শুধু আমার','Only me'):undecided(x)?'📱 '+L('এখনো শেয়ার হয়নি','Not shared yet'):isRo(x)?'👁 '+L('পরিবারের, শুধু দেখা','Family, view only'):'👨‍👩‍👧 '+L('আমার যোগ করা, সবাই দেখছে','Added by me, family can see')}</small>`:''}<div class="acts">${isRo(x)?`<button data-qr="${x.id}">QR</button>${x.rem?`<button data-cal="${x.id}">${t.cal}</button>`:''}<button data-share="${x.id}">📤 ${L('শেয়ার','Share')}</button>`:tab=='trash'?`<button data-back="${x.id}">${t.back}</button><button data-purge="${x.id}">${t.purge}</button>`:`<button data-fav="${x.id}" aria-label="${t.fav}">${x.fav?'★':'☆'}</button><button data-qr="${x.id}">QR</button><button data-edit="${x.id}">${t.edit}</button><button data-del="${x.id}">${t.del}</button>${x.rem?`<button data-cal="${x.id}">${t.cal}</button>`:''}<button data-share="${x.id}">📤 ${L('শেয়ার','Share')}</button>`}</div></div></article>`}
 function hear(fn){if(window.Capacitor?.isNativePlatform?.()){const R=Capacitor.Plugins.SpeechRecognition;R.requestPermissions().then(()=>R.start({language:S.lang=='bn'?'bn-BD':'en-US',popup:true,partialResults:false})).then(r=>{if(r.matches?.[0])fn(r.matches[0])}).catch(()=>{const m=$('msg');if(m)m.textContent=T[S.lang].novoice});return}const R=window.SpeechRecognition||window.webkitSpeechRecognition,fail=()=>{const m=$('msg');if(m)m.textContent=T[S.lang].novoice};if(!R)return fail();const r=new R();r.lang=S.lang=='bn'?'bn-BD':'en-US';r.onresult=e=>fn(e.results[0][0].transcript.replace(/[।.]$/,''));r.onerror=fail;try{r.start()}catch(e){fail()}}
 function download(name,data,type){if(window.Capacitor?.isNativePlatform?.()){const F=Capacitor.Plugins.Filesystem;return new Response(data).text().then(s=>F.writeFile({path:name,data:s,directory:'CACHE',encoding:'utf8'})).then(r=>Capacitor.Plugins.Share.share({files:[r.uri]})).then(()=>true).catch(()=>false)}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();return Promise.resolve(true)}
 const rows=()=>[S.lang=='bn'?['নাম','অন্য নাম','জায়গা','ক্যাটাগরি','নোট','রিমাইন্ডার']:['Name','Other names','Place','Category','Note','Reminder'],...live().map(x=>[x.name,x.alt,x.place,T[S.lang].c[x.cat],x.note,x.rem].map(v=>String(v||'')))];
@@ -237,15 +240,16 @@ function deeplink(){const v=location.hash.match(/^#invite=(.+)/);if(v){try{guest
 const g=location.hash.match(/^#f=(.*)/);if(!g)return;try{path=parts(decodeURIComponent(g[1]));tab='folders'}catch(e){}history.replaceState(history.state,'',location.pathname);render()}
 addEventListener('hashchange',deeplink);
 const NATIVE=!!window.Capacitor?.isNativePlatform?.(),P=NATIVE?Capacitor.Plugins:{};
+const ADS=false; // অ্যাড চালু করতে true করুন (নিজের AdMob আইডি বসিয়ে, প্লাগইন ফেরত এনে)
 let adReady=false;
-async function loadAd(){try{await P.AdMob.prepareInterstitial({adId:'ca-app-pub-3940256099942544/1033173712',isTesting:true});adReady=true}catch(e){adReady=false}}
+async function loadAd(){if(!ADS)return;try{await P.AdMob.prepareInterstitial({adId:'ca-app-pub-3940256099942544/1033173712',isTesting:true});adReady=true}catch(e){adReady=false}}
 async function saved(isNew){if(!NATIVE)return;const key=isNew?'krsaves':'kredits',every=isNew?2:3;let n=0;try{n=(+localStorage.getItem(key)||0)+1;localStorage.setItem(key,n)}catch(e){}
 if(n%every)return;if(!adReady)return loadAd();adReady=false;try{await P.AdMob.showInterstitial()}catch(e){}loadAd()}
 async function nativeInit(){if(!NATIVE)return;
 P.App.addListener('backButton',e=>e.canGoBack?history.back():P.App.exitApp());
 P.PushNotifications.addListener('registration',async r=>{const e=$('pmsg');try{await fam.collection('tokens').doc(r.value).set({email:auth.currentUser.email,native:true});if(e)e.textContent='✅ '+T[S.lang].pushok}catch(x){oops(x)}});
 P.PushNotifications.addListener('registrationError',x=>{const e=$('pmsg');if(e)e.textContent='✕ '+x.error});
-try{P.AdMob.addListener('bannerAdSizeChanged',s=>{$('nav').style.bottom=s.height+'px';document.querySelector('main').style.paddingBottom=(100+s.height)+'px'});
+if(ADS)try{P.AdMob.addListener('bannerAdSizeChanged',s=>{$('nav').style.bottom=s.height+'px';document.querySelector('main').style.paddingBottom=(100+s.height)+'px'});
 await P.AdMob.initialize();await P.AdMob.showBanner({adId:'ca-app-pub-3940256099942544/6300978111',adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',isTesting:true});loadAd()}catch(e){}}
 const DEMO={1:[['পাসপোর্ট','বেডরুম → আলমারি → দ্বিতীয় তাক',''],['Passport','Bedroom → Cupboard → Second shelf','']],2:[['বাড়ির চাবি','দরজার পাশের হুক',''],['House key','Hook beside the door','']],3:[['কালো ট্রাভেল ব্যাগ','আলমারির উপরের তাক','গত ঈদে ব্যবহার করেছি'],['Black travel bag','Top shelf of the cupboard','Used last Eid']]};
 function demo(){for(const x of S.items){const d=DEMO[x.id];if(!d||(x.upd&&S.fam)||!d.some(v=>v[0]==x.name&&v[1]==x.place&&v[2]==(x.note||'')))continue;[x.name,x.place,x.note]=d[S.lang=='bn'?0:1];if(x.id==2)x.alt=S.lang=='bn'?'key, চাবি':'key';if(x.id==3)x.alt=S.lang=='bn'?'bag, ব্যাগ':'bag'}}
@@ -270,16 +274,28 @@ await nrec(m,key);if(m.enc.e)recDoc(u.uid,unb64(old.s)).delete().catch(()=>{});i
 catch(e){const code=e.code||e.message,f=ERRORS.find(x=>x[0].test(code));say(f?L(f[1],f[2]):L('হয়নি: ','Failed: ')+code)}}
 async function seal(){const x=nsec,n=x&&notes().find(y=>y.id==x.id);if(!n)return;const iv=crypto.getRandomValues(new Uint8Array(12)),c=await crypto.subtle.encrypt({name:'AES-GCM',iv},x.k,new TextEncoder().encode(JSON.stringify({t:x.t,b:x.b,img:x.img})));n.enc={s:x.s,i:b64(iv),c:b64(c),e:x.e};n.upd=Date.now()}
 let sealing=Promise.resolve();
-function npush(){if(!fam||!ready)return;for(const n of notes()){if(!n.sh||seenN[n.id]===n.upd)continue;seenN[n.id]=n.upd;const{sh,rev,...d}=n;fam.collection('notes').doc(String(n.id)).set(JSON.parse(JSON.stringify(d))).catch(e=>{delete seenN[n.id];nerr(e)})}}
-const ngone=n=>fam.collection('notes').doc(String(n.id)).set({id:n.id,gone:true,upd:Date.now()}).catch(nerr);
+function npush(){if(!fam||!ready)return;for(const n of notes()){if(!n.sh||seenN[n.id]===n.upd||(viewer()&&!own(n)))continue;seenN[n.id]=n.upd;const{sh,rev,...d}=n;fam.collection('notes').doc(String(n.id)).set(JSON.parse(JSON.stringify(d))).catch(e=>{delete seenN[n.id];nerr(e)})}}
+const ngone=n=>fam.collection('notes').doc(String(n.id)).set({id:n.id,gone:true,upd:Date.now(),by:n.by||S.me||''}).catch(nerr);
 function nerr(e){nmsg=L('শেয়ার করা নোট সিঙ্ক হয়নি। ডাটাবেইজ রুলস আপডেট করেছেন কি? ','Shared notes did not sync. Did you publish the new rules? ')+(e.code||'');const m=$('msg');if(m&&tab=='notes')m.textContent=nmsg}
 function nlisten(){if(stopN)stopN();seenN={};stopN=fam.collection('notes').onSnapshot(snap=>{nmsg='';let changed=false;
 for(const c of snap.docChanges()){const r=c.doc.data(),id=Number(r.id);if(c.type=='removed'||!id)continue;const i=notes().findIndex(n=>n.id==id),o=notes()[i];
 if(r.gone){if(o?.sh&&o.upd<=r.upd){notes().splice(i,1);changed=true}continue}
-if(o&&o.upd>=r.upd){if(o.upd==r.upd)seenN[id]=r.upd;continue}
+if(o&&(owner||r.by==S.me?o.upd>=r.upd:o.sh&&o.upd==r.upd)){if(o.upd==r.upd)seenN[id]=r.upd;continue}
 const x={id,t:String(r.t||''),b:String(r.b||''),c:Number(r.c)||0,tag:String(r.tag||''),img:/^data:image\//.test(r.img)?r.img:'',rem:String(r.rem||''),pin:!!r.pin,del:!!r.del,upd:Number(r.upd)||id,by:r.by,sh:true,rev:(o?.rev||0)+1};seenN[id]=x.upd;if(o)notes()[i]=x;else notes().push(x);changed=true}
 if(changed){store();if(tab=='notes'){if(path.length)renderNotes();else if($('nlist'))nlist()}due()}},nerr)}
-function ndue(){$('due').innerHTML+=notes().filter(n=>!n.del&&!n.enc&&n.rem&&new Date(n.rem)<=new Date()).map(n=>`<div class="due">⏰ 📝 <b>${esc(n.t||n.b.slice(0,30))}</b> <button data-np="done" data-id="${n.id}">${T[S.lang].done}</button></div>`).join('')}
+// a member's older items are uploaded only after the member chooses
+const undecided=x=>viewer()&&!x.ro&&x.priv===undefined;
+const waiting=()=>live().filter(x=>undecided(x)&&(x.id>1e12||x.upd));
+let picking=false,asked='';
+function askShare(){let el=$('ask');if(!el){el=document.createElement('div');el.id='ask';$('view').before(el)}
+const w=ready?waiting():[],sig=w.map(x=>x.id).join()+picking+S.lang;if(sig==asked)return;asked=sig;
+el.innerHTML=w.length?`<div class="due"><p>${L('আগের জিনিসগুলো পরিবারের সাথে শেয়ার করবেন?','Share your earlier items with the family?')} (${w.length.toLocaleString(S.lang=='bn'?'bn-BD':'en-GB')})</p>${picking?w.map(x=>`<label style="display:block"><input type="checkbox" class="askid" value="${x.id}" style="width:auto"> ${esc(x.name)}</label>`).join('')+`<button data-ask="done">${L('টিক দেওয়াগুলো শেয়ার করুন','Share ticked items')}</button>`:`<div class="nbar"><button data-ask="none">${L('কোনোটাই না','None')}</button><button data-ask="pick">${L('বেছে নিন','Choose')}</button><button data-ask="all">${L('সবগুলো','All')}</button></div>`}</div>`:''}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-ask]');if(!b)return;const k=b.dataset.ask;
+if(k=='pick'){picking=true;askShare();return}
+const yes=new Set([...document.querySelectorAll('.askid:checked')].map(i=>+i.value));
+for(const x of waiting()){x.priv=!(k=='all'||yes.has(x.id));if(!x.priv){x.by=S.me;x.upd=Date.now()}}
+picking=false;store();render()});
+function ndue(){askShare();$('due').innerHTML+=notes().filter(n=>!n.del&&!n.enc&&n.rem&&new Date(n.rem)<=new Date()).map(n=>`<div class="due">⏰ 📝 <b>${esc(n.t||n.b.slice(0,30))}</b> <button data-np="done" data-id="${n.id}">${T[S.lang].done}</button></div>`).join('')}
 const ntext=n=>(n.t?n.t+'\n':'')+n.b;
 const ndate=v=>new Date(v).toLocaleString(S.lang=='bn'?'bn-BD':'en-GB',{dateStyle:'medium',timeStyle:'short'});
 const ncount=v=>{const w=v.trim()?v.trim().split(/\s+/).length:0,c=[...v].length;return L(`${w.toLocaleString('bn-BD')} শব্দ, ${c.toLocaleString('bn-BD')} অক্ষর`,`${w} words, ${c} characters`)};
@@ -290,11 +306,12 @@ function nflush(){if(ntimer)nsave()}
 function nlist(){const q=nq.trim().toLowerCase().normalize('NFC');
 const tags=[...new Set(notes().filter(n=>!n.del&&!n.gone&&n.tag).map(n=>n.tag))];$('ntags').innerHTML=tags.length?['',...tags].map(g=>`<button data-np="filter" data-g="${esc(g)}" class="${ntag==g?'on':''}">${esc(g||T[S.lang].all)}</button>`).join(''):'';
 const r=notes().filter(n=>!n.gone&&!!n.del==ntrash&&(!ntag||n.tag==ntag)&&ntext(n).toLowerCase().normalize('NFC').includes(q)).sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||b.upd-a.upd);
-$('nlist').innerHTML=r.map(n=>`<article class="ncard" style="border-left-color:${NC[n.c]||NC[0]}"><button class="nopen" ${ntrash?'disabled':`data-np="open" data-id="${n.id}"`}><b>${n.pin?'📌 ':''}${n.enc?'🔒 '+L('লক করা নোট','Locked note'):esc(n.t||n.b.split('\n')[0]||L('শিরোনাম নেই','Untitled'))}</b><span>${esc(n.b.slice(0,90))}</span><small>${n.sh?'👨‍👩‍👧 ':''}${n.img?'🖼 ':''}${n.rem?'⏰ ':''}${n.tag?esc(n.tag)+', ':''}${ndate(n.upd)}</small></button>${ntrash?`<p><button data-np="restore" data-id="${n.id}">${L('ফিরিয়ে আনুন','Restore')}</button> <button data-np="purge" data-id="${n.id}">${L('চিরতরে মুছুন','Delete forever')}</button></p>`:''}</article>`).join('')||`<p>${q?L('কোনো নোট মেলেনি।','No matching notes.'):ntrash?L('মুছে ফেলা কোনো নোট নেই।','No deleted notes.'):L('এখনো কোনো নোট নেই। "নতুন নোট" চাপুন।','No notes yet. Tap "New note".')}</p>`}
+$('nlist').innerHTML=r.map(n=>`<article class="ncard" style="border-left-color:${NC[n.c]||NC[0]}"><button class="nopen" ${ntrash?'disabled':`data-np="open" data-id="${n.id}"`}><b>${n.pin?'📌 ':''}${n.enc?'🔒 '+L('লক করা নোট','Locked note'):esc(n.t||n.b.split('\n')[0]||L('শিরোনাম নেই','Untitled'))}</b><span>${esc(n.b.slice(0,90))}</span><small>${n.sh?'👨‍👩‍👧 ':''}${n.img?'🖼 ':''}${n.rem?'⏰ ':''}${n.tag?esc(n.tag)+', ':''}${ndate(n.upd)}</small></button>${ntrash&&!noteRo(n)?`<p><button data-np="restore" data-id="${n.id}">${L('ফিরিয়ে আনুন','Restore')}</button> <button data-np="purge" data-id="${n.id}">${L('চিরতরে মুছুন','Delete forever')}</button></p>`:''}</article>`).join('')||`<p>${q?L('কোনো নোট মেলেনি।','No matching notes.'):ntrash?L('মুছে ফেলা কোনো নোট নেই।','No deleted notes.'):L('এখনো কোনো নোট নেই। "নতুন নোট" চাপুন।','No notes yet. Tap "New note".')}</p>`}
 function renderNotes(){const m=path.length?metaNote():null,v=$('view');
 if(nsec&&m?.id!=nsec.id)nsec=null;
 if(m?.enc&&!nsec){v.innerHTML=`<div class="nbar"><button data-tab="notes">← ${L('সব নোট','All notes')}</button></div><h3>🔒 ${L('লক করা নোট','Locked note')}</h3><input id="npin" type="password" inputmode="numeric" placeholder="${L('এই নোটের PIN','PIN for this note')}"><button class="primary" data-np="unlock">${T[S.lang].open}</button><p id="msg" role="alert"></p>${m.enc.e?`<p><button data-np="forgot">${L('PIN ভুলে গেছেন?','Forgot PIN?')}</button></p><div id="nforgot" hidden><p>${esc(m.enc.e)}</p><input id="npw" type="password" placeholder="${L('অ্যাকাউন্টের পাসওয়ার্ড','Account password')}"><input id="nnew" type="password" inputmode="numeric" placeholder="${L('নতুন PIN','New PIN')}"><button data-np="nreset">${L('নতুন PIN সেভ করুন','Save new PIN')}</button> <button data-np="nmail">${L('পাসওয়ার্ড রিসেট ইমেইল পাঠান','Email a password reset')}</button></div>`:`<p><small>${nrecText(m)}</small></p>`}`;return}
 const n=m?curNote():null;
+if(n&&noteRo(m)){v.innerHTML=`<div class="nbar"><button data-tab="notes">← ${L('সব নোট','All notes')}</button></div><p><small>👁 ${L('পরিবারের নোট, শুধু দেখা','Family note, view only')}</small></p><h3>${esc(n.t)}</h3><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(n.b)}</p>${n.img?`<img class="nimg" src="${esc(n.img)}" alt="">`:''}<div class="nbar"><button data-np="copy">📋 ${L('কপি','Copy')}</button><button data-np="share">📤 ${L('শেয়ার','Share')}</button></div><p id="msg" role="alert"></p>`;return}
 if(n){const tag=[m.id,S.lang,m.rev||0,!!m.enc].join();if($('nbody')&&$('nbody').dataset.tag==tag)return;
 const btn=(k,label)=>`<button data-np="${k}">${label}</button>`;
 if($('nbody')?.dataset.tag.split(',')[0]!=String(m.id))hist={u:[],r:[]};
@@ -324,7 +341,7 @@ function ninsert(text,id){if(path[0]!=id)return;const a=$('nbody');if(!a)return;
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-np]');if(!b)return;const k=b.dataset.np,id=+b.dataset.id,find=()=>notes().find(x=>x.id==id);
 if(k=='new'||k=='tpl'){const now=Date.now(),t=TPL[b.dataset.i];notes().push({id:now,t:k=='tpl'?L(...t[1]):'',b:k=='tpl'?L(...t[2]):'',c:0,tag:k=='tpl'?L(...t[1]):ntag,upd:now,by:auth?.currentUser?.email||''});path=[now];nsave();render();$('nbody').focus();return}
 if(k=='filter'){ntag=b.dataset.g;nlist();return}
-if(k=='done'){const x=find();x.rem='';x.upd=Date.now();store();render();return}
+if(k=='done'){const x=find();if(noteRo(x)){alert(roMsg());return}x.rem='';x.upd=Date.now();store();render();return}
 if(k=='forgot'){$('nforgot').hidden=false;return}
 if(k=='nreset'){nreset(metaNote());return}
 if(k=='nmail'){const m=metaNote();try{initFb();auth.sendPasswordResetEmail(m.enc.e).then(()=>$('msg').textContent=L('ইমেইল পাঠানো হয়েছে। Spam ফোল্ডারও দেখুন।','Email sent. Check Spam too.')).catch(()=>$('msg').textContent=T[S.lang].fail)}catch(e){$('msg').textContent=T[S.lang].fail}return}
@@ -337,7 +354,7 @@ const n=curNote(),m=metaNote();if(!n)return;const a=$('nbody'),redraw=()=>{a.dat
 if(k=='undo'||k=='redo'){const from=k=='undo'?hist.u:hist.r,to=k=='undo'?hist.r:hist.u;if(!from.length)return;to.push(n.b);n.b=a.value=from.pop();n.upd=Date.now();hat=0;$('ncount').textContent=ncount(n.b);nsave();return}
 if(k=='noimg'){n.img='';n.upd=Date.now();nsave();redraw();return}
 if(k=='cal'){if(!m.rem){$('msg').textContent=L('আগে রিমাইন্ডারের সময় দিন।','Set a reminder time first.');return}ics({id:m.id,rem:m.rem,name:n.t||L('নোট','Note'),place:''});return}
-if(k=='sync'){if(!fam){$('msg').textContent=L('সিঙ্ক চালু হলে চেষ্টা করুন।','Try again when sync is on.');return}m.sh=!m.sh;m.upd=Date.now();if(!m.sh){ngone(m);delete seenN[m.id]}nsave();redraw();return}
+if(k=='sync'){if(!fam){$('msg').textContent=L('সিঙ্ক চালু হলে চেষ্টা করুন।','Try again when sync is on.');return}m.sh=!m.sh;if(!m.by)m.by=S.me;m.upd=Date.now();if(!m.sh){ngone(m);delete seenN[m.id]}nsave();redraw();return}
 if(k=='protect'){const pin=$('npin').value;if(m.sh){$('msg').textContent=L('আগে পরিবারের শেয়ার বন্ধ করুন।','Stop family sharing first.');return}if(pin.length<4||!window.crypto?.subtle){$('msg').textContent=L('কমপক্ষে ৪ অক্ষরের PIN দিন।','Enter at least 4 characters.');return}
 if(!b.dataset.sure){b.dataset.sure=1;b.textContent=auth?.currentUser?.emailVerified?L('লক করতে আবার চাপুন','Tap again to lock'):L('লগইন নেই, PIN ভুললে ফেরত নেই। আবার চাপুন','Not logged in, so no PIN reset. Tap again');return}
 const sl=crypto.getRandomValues(new Uint8Array(16));derive(pin,sl).then(async key=>{nsec={id:m.id,k:key,s:b64(sl),t:m.t,b:m.b,img:m.img||''};await seal();m.t=m.b='';m.img=m.rem='';store();nsec=null;path=[];render();nrec(m,key)});return}
@@ -366,7 +383,7 @@ const p=parts(x.place);if(p.length>4)p.splice(3,9,p.slice(3).join(' → '));
 const inp=(k,ph,v,extra='')=>`<input id="f_${k}" placeholder="${ph}" aria-label="${ph}" value="${esc(v)}" ${extra}>`;
 const mic=(k,h)=>`<div class="row">${h}<button data-mic="${k}" aria-label="🎤 ${k}">🎤</button></div>`;
 $('view').innerHTML=`<p><button id="say">${t.say}</button><br><small>${t.hint}</small></p>`+mic('name',inp('name',t.name,x.name))+inp('alt',t.alt,x.alt)+`<p>${t.place}</p>`+topPlaces()+t.steps.map((s,i)=>mic('p'+i,inp('p'+i,(i+1)+'. '+s,p[i],`list="l${i}"`))+`<datalist id="l${i}">${[...new Set(live().map(y=>parts(y.place)[i]).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('')+inp('note',t.note,x.note)+
-`<select id="f_cat">${t.c.map((c,i)=>`<option value="${i}" ${x.cat==i?'selected':''}>${c}</option>`).join('')}</select><label>${t.rem}${inp('rem',t.rem,x.rem,'type="datetime-local"')}</label><small>${t.remnote}</small><br>${inp('lent',t.lent,x.lent)}<label>${t.ret}${inp('ret',t.ret,x.ret,'type="date"')}</label><label>${t.exp}${inp('exp',t.exp,x.exp,'type="date"')}</label><label>${t.photo}<input type="file" id="f_photo" accept="image/*"></label><p><button id="aiphoto">${t.aiphoto}</button></p><p id="msg" role="alert"></p><button class="primary" id="save">${t.save}</button>`;if(base===null)base=form();return}
+`<select id="f_cat">${t.c.map((c,i)=>`<option value="${i}" ${x.cat==i?'selected':''}>${c}</option>`).join('')}</select><label>${t.rem}${inp('rem',t.rem,x.rem,'type="datetime-local"')}</label><small>${t.remnote}</small><br>${inp('lent',t.lent,x.lent)}<label>${t.ret}${inp('ret',t.ret,x.ret,'type="date"')}</label><label>${t.exp}${inp('exp',t.exp,x.exp,'type="date"')}</label><label>${t.photo}<input type="file" id="f_photo" accept="image/*"></label><p><button id="aiphoto">${t.aiphoto}</button></p><p id="msg" role="alert"></p>${S.fam&&(!x.id||!x.by||own(x))?`<label><input type="checkbox" id="f_priv" style="width:auto" ${x.priv||(x.id&&undecided(x))?'checked':''}> 🔒 ${L('শুধু আমার জন্য (পরিবার দেখবে না)','Only for me (family cannot see)')}</label>`:''}<button class="primary" id="save">${t.save}</button>`;if(base===null)base=form();return}
 if(tab=='notes'){renderNotes();return}
 if(tab=='more'){$('view').innerHTML=`<section class="mc"><h3>${L('তথ্য ও ব্যাকআপ','Data and backup')}</h3><p class="data"><button id="backup">${t.backup}</button><label class="row">${t.restore}<input type="file" id="f_restore" accept=".json,.txt,application/json,text/plain"></label><button id="pdf">${t.pdf}</button><button id="xl">${t.xl}</button><button data-tab="trash">${t.trash}</button></p></section><section class="mc"><h3>${L('নিরাপত্তা','Security')}</h3><input id="newpin" type="password" inputmode="numeric" placeholder="${t.pin}" aria-label="${t.pin}"><p><button id="setpin">${t.setpin}</button>${S.pin?`<button id="unpin">${t.unpin}</button><small id="recstat">${recText()}</small>`:''}</p><p id="msg" role="status">${note}</p></section><section class="mc">${panel()}</section><section class="mc"><h3>${L('নোটিফিকেশন','Notifications')}</h3><p><button id="push">${t.push}</button></p><p id="pmsg" role="status"></p></section><p class="privacy"><a href="https://sakibura3.github.io/Find_Things/privacy.html" target="_blank" rel="noopener" style="color:var(--g)">${t.privacy}</a></p>`;note='';return}
 if(tab=='folders'){const inside=live().filter(x=>path.every((v,i)=>parts(x.place)[i]==v)),n={};inside.forEach(x=>{const k=parts(x.place)[path.length];if(k)n[k]=(n[k]||0)+1});
@@ -382,7 +399,7 @@ document.addEventListener('input',e=>{if(e.target.id=='q')list()});
 document.addEventListener('change',async e=>{
 if(e.target.id=='sort'){order=e.target.value;try{localStorage.setItem('krsort',order)}catch(x){}list();return}
 if(e.target.id=='f_restore'&&e.target.files[0]){const old=S.items,oldN=S.notes;try{const d=JSON.parse(await e.target.files[0].text()),m=new Map(S.items.map(x=>[x.id,x]));
-for(const x of d.items){if(!Number(x.id)||!x.name||!x.place)continue;if((m.get(Number(x.id))?.upd||0)>(x.upd||0))continue;m.set(Number(x.id),{...x,id:Number(x.id),cat:Number(x.cat)||0,photo:/^data:image\//.test(x.photo)?x.photo:''})}
+for(const x of d.items){if(!Number(x.id)||!x.name||!x.place||isRo(m.get(Number(x.id))))continue;if((m.get(Number(x.id))?.upd||0)>(x.upd||0))continue;m.set(Number(x.id),{...x,id:Number(x.id),cat:Number(x.cat)||0,photo:/^data:image\//.test(x.photo)?x.photo:''})}
 S.items=[...m.values()];const nm=new Map(notes().map(x=>[x.id,x]));for(const x of Array.isArray(d.notes)?d.notes:[]){const id=Number(x.id);if(!id||(nm.get(id)?.upd||0)>(x.upd||0))continue;nm.set(id,{id,t:String(x.t||''),b:String(x.b||''),c:Number(x.c)||0,tag:String(x.tag||''),rem:String(x.rem||''),img:/^data:image\//.test(x.img)?x.img:'',enc:x.enc&&x.enc.c?x.enc:undefined,sh:nm.get(id)?.sh,by:x.by,pin:!!x.pin,del:!!x.del,upd:Number(x.upd)||id})}S.notes=[...nm.values()];if(!store())throw 0;note=T[S.lang].restored}catch(err){S.items=old;S.notes=oldN;note=T[S.lang].bad}render();return}
 if(e.target.id!='f_photo'||!e.target.files[0])return;
 const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,400/Math.max(img.width,img.height));c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.7)};img.src=URL.createObjectURL(e.target.files[0])});
@@ -397,6 +414,7 @@ if(d.eye){const i=$(d.eye),on=i.type=='password';i.type=on?'text':'password';b.t
 if(d.tab&&dirty()){if(!confirm(L('লেখা সেভ হয়নি। বের হয়ে যাবেন?','Not saved. Leave anyway?')))return;base=null}
 if(d.place){const v=parts(d.place);if(v.length>4)v.splice(3,9,v.slice(3).join(' → '));[0,1,2,3].forEach(i=>$('f_p'+i).value=v[i]||'');return}
 if(d.share){const x=S.items.find(i=>i.id==d.share),text=x.name+'\n📍 '+x.place,wa=()=>window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');if(navigator.share)navigator.share({text}).catch(err=>{if(err.name!='AbortError')wa()});else wa();return}
+const rid=d.del||d.edit||d.fav||d.back||d.purge||d.done;if(rid&&isRo(S.items.find(x=>x.id==rid))){alert(roMsg());return}
 if($('undo').contains(b))$('undo').hidden=true;if(d.del)showUndo(d.del);
 if(d.c=='del'&&!b.dataset.sure){b.dataset.sure=1;b.textContent=C[S.lang].dsure;return}
 if(d.c&&d.c!='rm'){cloud(d.c);return}const f=id=>S.items.find(x=>x.id==id);
@@ -416,8 +434,9 @@ if(b.id=='cloud'||b.id=='family'){share();return}
 if(b.id=='setpin'){const v=$('newpin').value;if(!/^\d{6,}$/.test(v)){$('msg').textContent=T[S.lang].pin;return}savePin(v);return}
 if(b.id=='unpin'){if(S.rec&&auth?.currentUser&&salt&&db)recDoc(auth.currentUser.uid,salt).delete().catch(()=>{});delete S.rec;delete S.pin;key=mem=null;store();render();return}
 for(const k of ['fav','del','back','done'])if(d[k]&&f(d[k]))f(d[k]).upd=Date.now();
+if(d.purge&&isRo(S.items.find(x=>x.id==d.purge))){alert(roMsg());return}
 if((d.purge||d.c=='rm')&&!b.dataset.sure){b.dataset.sure=1;b.textContent=T[S.lang].again;return}
-if(d.purge){const id=+d.purge;S.items=S.items.map(x=>x.id==id?{id,name:'',place:'',del:true,gone:true,upd:Date.now()}:x);store();render();return}
+if(d.purge){const id=+d.purge;S.items=S.items.map(x=>x.id==id?{id,by:x.by,priv:x.priv,ro:x.ro,name:'',place:'',del:true,gone:true,upd:Date.now()}:x);store();render();return}
 if(d.c=='rm'){cloud('rm',d.m);return}
 if(d.mic){const k=d.mic;hear(s=>{const i=$(k=='q'?'q':'f_'+k);i.value=s;if(k=='q')list()});return}
 if(b.id=='say'){hear(s=>{const [n,...p]=s.split(/\s*(?:,| আছে | রাখা | রাখলাম | is in | is on )\s*/);$('f_name').value=n;if(p.length)$('f_p0').value=p.join(' ')});return}
@@ -442,6 +461,7 @@ else if(b.id=='save'){const v=k=>$('f_'+k).value.trim(),place=[0,1,2,3].map(i=>v
 if(!v('name')||!place){$('msg').textContent=T[S.lang].need;return}
 const isNew=!edit,x={...(edit||{id:Date.now()}),name:v('name'),alt:v('alt'),place,rem:v('rem'),remAt:v('rem')?new Date(v('rem')).getTime():0,lent:v('lent'),ret:v('ret'),exp:v('exp'),note:v('note'),cat:+v('cat'),photo,upd:Date.now()};
 if(isNew){S.mine=[...(S.mine||[]),x.id];if(auth?.currentUser)x.by=auth.currentUser.email}
+if($('f_priv')){const p=$('f_priv').checked;if(p&&!isNew&&(x.ro||x.priv===false))x.unshare=true;if(!p)delete x.unshare;x.priv=p;if(!x.by&&auth?.currentUser)x.by=auth.currentUser.email}
 if(edit&&edit.place!=place)x.hist=[{p:edit.place,t:Date.now(),by:auth?.currentUser?.email||''},...(edit.hist||[])].slice(0,10);
 const old=S.items;S.items=[...old.filter(i=>i.id!=x.id),x];
 if(x.rem&&window.Notification&&Notification.permission=='default')Notification.requestPermission();
@@ -455,7 +475,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)lock()});
 const C={bn:{h:'☁️ পরিবার সিঙ্ক',em:'ইমেইল',pw:'পাসওয়ার্ড (৬+ অক্ষর)',in:'লগইন',up:'নতুন অ্যাকাউন্ট',rs:'পাসওয়ার্ড ভুলে গেছি',out:'লগআউট',ver:'ইমেইলে পাঠানো লিংকে চাপুন, তারপর নিচের বোতাম চাপুন।',chk:'যাচাই করেছি',add:'সদস্য যোগ করুন',on:'সিঙ্ক চালু',sent:'ইমেইল পাঠানো হয়েছে।',added:'যোগ হয়েছে। তিনি এই ইমেইলে অ্যাকাউন্ট খুলে লগইন করবেন।',del:'অ্যাকাউন্ট মুছুন',dpw:'মুছতে পাসওয়ার্ড দিন',dsure:'আপনার ক্লাউডের সব তথ্য (পরিবারের জন্যও) স্থায়ীভাবে মুছবে। আবার চাপুন',deleted:'অ্যাকাউন্ট মুছে গেছে। এই ফোনের তথ্য রয়ে গেছে।',left:' অন্যের পরিবার থেকে আপনার ইমেইল সরাতে মালিককে বলুন।',off:'Firebase লোড হয়নি। ইন্টারনেট চালু করে আবার খুলুন।',err:'হয়নি: '},
 en:{h:'☁️ Family sync',em:'Email',pw:'Password (6+ characters)',in:'Log in',up:'Create account',rs:'Forgot password',out:'Log out',ver:'Tap the link sent to your email, then the button below.',chk:'I have verified',add:'Add member',on:'Sync is on',sent:'Email sent.',added:'Added. They should create an account with this email and log in.',del:'Delete account',dpw:'Password to delete',dsure:'This permanently deletes all your cloud data, for your family too. Tap again',deleted:'Account deleted. Data on this phone is kept.',left:' Ask the family owner to remove your email.',off:'Firebase did not load. Reopen with internet on.',err:'Failed: '}};
 let auth=null,db=null,fam=null,stop=null,seen={},ready=false,members=[],owner=false,status='';
-const clean=x=>{const {told,...y}=x;return JSON.parse(JSON.stringify(y))};
+const clean=x=>{const {told,ro,priv,unshare,...y}=x;return JSON.parse(JSON.stringify(y))};
 const sig=x=>JSON.stringify(clean(x),Object.keys(clean(x)).sort());
 function say(m){clearTimeout(timer);status=m;const e=$('cmsg');if(e)e.textContent=m}
 const ERRORS=[[/invalid-credential|wrong-password|user-not-found|invalid-login/,'ইমেইল বা পাসওয়ার্ড ভুল।','Wrong email or password.'],
@@ -477,9 +497,11 @@ const pwbox=(id,ph)=>`<div class="eyebox"><input id="${id}" type="password" plac
 let meta=null;
 function syncbar(){const t=T[S.lang];$('sync').textContent=!fam?'':!navigator.onLine||meta?.fromCache?t.offline:meta?.hasPendingWrites?t.pending:meta?t.synced:t.pending}
 addEventListener('online',syncbar);addEventListener('online',()=>{if(auth?.currentUser)connect(auth.currentUser).catch(oops)});addEventListener('offline',syncbar);
-function push(){if(!ready)return;npush();for(const x of S.items){if(x.id<1e12&&!x.upd)continue;const s=sig(x);if(seen[x.id]===s)continue;seen[x.id]=s;fam.collection('items').doc(String(x.id)).set(clean(x)).catch(e=>{delete seen[x.id];oops(e)})}}
+function push(){if(!ready)return;npush();for(const x of S.items){if(x.id<1e12&&!x.upd)continue;
+if(viewer()){if(undecided(x)||(x.ro&&!own(x)))continue;if(!x.by)x.by=S.me;if(!own(x))continue}
+if(x.priv){if(x.unshare){delete x.unshare;delete seen[x.id];fam.collection('items').doc(String(x.id)).set({id:x.id,name:'',place:'',del:true,gone:true,by:x.by||S.me,upd:x.upd}).catch(oops)}continue}const s=sig(x);if(seen[x.id]===s)continue;seen[x.id]=s;fam.collection('items').doc(String(x.id)).set(clean(x)).catch(e=>{delete seen[x.id];oops(e)})}}
 let stopFam=null;
-const dropShared=email=>{S.items=S.items.filter(x=>(x.id<1e12&&!x.upd)||(S.mine||[]).includes(x.id)||(email&&x.by==email));delete S.fam;delete S.mem;S.notes=notes().filter(n=>!n.sh||!n.by||n.by==email);S.notes.forEach(n=>n.sh=false)};
+const dropShared=email=>{S.items=S.items.filter(x=>(x.id<1e12&&!x.upd)||(S.mine||[]).includes(x.id)||(email&&x.by==email));delete S.fam;delete S.mem;S.notes=notes().filter(n=>!n.sh||!n.by||n.by==email);S.notes.forEach(n=>n.sh=false);S.items.forEach(x=>delete x.ro)};
 async function removed(id,email){if(!fam||fam.id!=id)return;let q;try{q=await db.collection('families').where('members','array-contains',email).get({source:'server'})}catch(e){return}
 if(!fam||fam.id!=id||q.docs.some(d=>d.id==id))return;halt();dropShared(email);delete S.ok;store();status=L('আপনাকে পরিবার থেকে বাদ দেওয়া হয়েছে। পরিবারের তথ্য এই ফোন থেকে মুছে গেছে।','You were removed from the family. Family data was deleted from this phone.');render();await connect(auth.currentUser).catch(oops);render()}
 function halt(){if(stopN)stopN();stopN=null;if(stopFam)stopFam();stopFam=null;if(stop)stop();stop=null;fam=null;meta=null;$('sync').textContent='';ready=false;seen={};members=[];owner=false;pending=null}
@@ -496,12 +518,12 @@ if(!d)await col.doc(u.uid).set({owner:u.uid,members:[u.email]});
 fam=col.doc(d?d.id:u.uid);owner=!other;members=d?d.data().members:[u.email];
 const ask=!other&&others.find(d=>!(S.no||[]).includes(d.id));pending=ask?{id:ask.id,members:ask.data().members}:null;
 if(S.fam&&S.fam!=fam.id&&S.fam!=u.uid)dropShared(u.email);S.fam=fam.id;S.mem=members}
-S.who=u.uid;store();if(pending)due();
+S.who=u.uid;S.me=u.email;store();if(pending)due();
 if(!owner){const id=fam.id;stopFam=fam.onSnapshot({includeMetadataChanges:true},d=>{if(!d.metadata.fromCache&&!d.data()?.members?.includes(u.email))removed(id,u.email)},()=>removed(id,u.email))}
 nlisten();stop=fam.collection('items').onSnapshot({includeMetadataChanges:true},snap=>{
 for(const c of snap.docChanges()){const r=c.doc.data(),id=Number(r.id);if(c.type=='removed'||!id)continue;
-const x={...r,id,cat:Number(r.cat)||0,photo:/^data:image\//.test(r.photo)?r.photo:''},i=S.items.findIndex(y=>y.id==id);
-if(i<0){S.items.push(x);seen[id]=sig(x)}else if((x.upd||0)>=(S.items[i].upd||0)){S.items[i]=x;seen[id]=sig(x)}}
+const x={...r,id,cat:Number(r.cat)||0,photo:/^data:image\//.test(r.photo)?r.photo:'',ro:!owner},i=S.items.findIndex(y=>y.id==id);
+if(S.items[i]?.priv)continue;if(i<0){S.items.push(x);seen[id]=sig(x)}else if((!owner&&!own(x))||(x.upd||0)>=(S.items[i].upd||0)){S.items[i]=x;seen[id]=sig(x)}}
 meta=snap.metadata;syncbar();if(!snap.metadata.fromCache)ready=true;
 store();if($('list'))list();else if(tab=='folders')render();due()},oops);
 if(tab=='more')render()}
