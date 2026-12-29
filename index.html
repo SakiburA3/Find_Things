@@ -117,6 +117,7 @@ nav button.on{background:linear-gradient(135deg,#145a43,#22805c);color:#fff}
 .nimg{max-width:100%;border-radius:12px;display:block;margin-bottom:6px}.nbar input{flex:1;width:auto;margin:0;min-width:0}
 .ndot{width:34px;height:34px;padding:0;border-radius:50%}
 header{gap:6px}header h1{white-space:nowrap;min-width:0;font-size:min(1.5rem,6.2vw)}header button{flex:none;min-width:44px;padding:0 8px}
+#aldlg{border:1px solid var(--line);border-radius:18px;padding:18px;width:min(320px,88vw);background:var(--card);color:var(--ink);text-align:center}#aldlg::backdrop{background:#0008}#aldlg h3{margin:0 0 8px}#aldlg button{display:block;width:100%;margin-top:8px}#aldlg [data-al=yes]{background:var(--g);color:#fff}.alw,.alr{display:flex;align-items:center;justify-content:space-between;gap:8px}.alw button,.alr button{flex:none}.alw button,.alr button{width:auto;margin:0}.alr span{white-space:nowrap}.mc .alr button{width:auto!important;margin:0!important}.alw{margin-bottom:10px}
 </style></head><body>
 <div id="lock" hidden></div><div id="qr" hidden></div><div id="guide" hidden></div>
 <main>
@@ -206,7 +207,7 @@ function remind(){const t=T[S.lang],last=getn('krbk'),own=live().filter(x=>x.id>
 let step=0;
 function guide(){const t=T[S.lang],g=$('guide'),p=t.guide[step];g.innerHTML=`<p><button id="glang">${S.lang=='bn'?'EN':'বাং'}</button></p><p style="font-size:4rem">${p[0]}</p><h2>${p[1]}</h2><p>${p[2]}</p><p><small>${step+1}/3</small></p><p><button class="primary" id="gnext">${step<2?t.next:t.start}</button></p>${step<2?`<p><button id="gskip">${t.skip}</button></p>`:''}`;g.hidden=false;document.querySelector('main').inert=$('nav').inert=true}
 function endguide(){setn('krguide',1);$('guide').hidden=true;document.querySelector('main').inert=$('nav').inert=false}
-function due(){const t=T[S.lang];$('due').innerHTML=live().filter(x=>x.rem&&new Date(x.rem)<=new Date()).map(x=>{if(window.Notification&&Notification.permission=='granted'&&x.told!=x.rem){try{new Notification(x.name,{body:x.place});x.told=x.rem;store()}catch(e){}}return `<div class="due">⏰ ${t.due}: <b>${esc(x.name)}</b> — ${esc(x.place)} <button data-done="${x.id}">${t.done}</button></div>`}).join('');ndue();
+function due(){const t=T[S.lang];$('due').innerHTML=live().filter(x=>x.rem&&new Date(x.rem)<=new Date()).map(x=>{if(window.Notification&&Notification.permission=='granted'&&alertFlag()!='0'&&!dev()&&x.told!=x.rem){try{new Notification(S.pin?'⏰':x.name,{body:S.pin?hidden():x.place});x.told=x.rem;store()}catch(e){}}return `<div class="due">⏰ ${t.due}: <b>${esc(x.name)}</b> — ${esc(x.place)} <button data-done="${x.id}">${t.done}</button></div>`}).join('');ndue();
 const day=n=>new Date(Date.now()+n*864e5-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 for(const x of live()){if(x.lent&&x.ret&&x.ret<=day(0))$('due').innerHTML+=`<div class="due">🤝 ${t.retdue}: <b>${esc(x.name)}</b> — ${esc(x.lent)}</div>`;if(x.exp&&x.exp<=day(30))$('due').innerHTML+=`<div class="due">📅 ${t.expdue}: <b>${esc(x.name)}</b> — ${esc(x.exp)}</div>`}
 if(pending)$('due').innerHTML+=`<div class="due">👪 ${L('পরিবারে যোগ দেওয়ার আমন্ত্রণ আছে।','You have a family invitation.')} <button data-tab="more">${L('দেখুন','View')}</button></div>`;
@@ -231,7 +232,7 @@ const wait=(p,n)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Erro
 const perm=await Notification.requestPermission();if(perm!='granted')return m('✕ permission: '+perm);m('⏳ 2/3');
 await navigator.serviceWorker.register('sw.js');const reg=await wait(navigator.serviceWorker.ready,'sw');
 const tok=await wait(firebase.messaging().getToken({serviceWorkerRegistration:reg}),'token');m('⏳ 3/3');
-await wait(fam.collection('tokens').doc(tok).set({email:auth.currentUser.email}),'save');return m('✅ '+t.pushok)}
+await wait(saveToken(tok),'save');return m('✅ '+t.pushok)}
 if(!AI_URL)return m(t.needai);
 const agreed=()=>{if(localStorage.getItem('kraiok'))return true;if(!confirm(t.consent))return false;localStorage.setItem('kraiok','1');return true};
 if(k=='aiphoto'){if(!photo)return m(t.needpic);if(!agreed())return;m('…');const r=await ask([{inlineData:{mimeType:'image/jpeg',data:photo.split(',')[1]}},{text:`Name the household item. JSON {"name":in ${S.lang=='bn'?'Bengali':'English'},"alt":"${S.lang=='bn'?'other Bengali and English names':'other English names'}, comma separated","cat":index in ${JSON.stringify(t.c)}}`}]);$('f_name').value=r.name||'';$('f_alt').value=r.alt||'';if(t.c[r.cat])$('f_cat').value=r.cat;return m('')}
@@ -248,7 +249,7 @@ async function saved(isNew){if(!NATIVE)return;const key=isNew?'krsaves':'kredits
 if(n%every)return;if(!adReady)return loadAd();adReady=false;try{await P.AdMob.showInterstitial()}catch(e){}loadAd()}
 async function nativeInit(){if(!NATIVE)return;
 P.App.addListener('backButton',e=>e.canGoBack?history.back():P.App.exitApp());
-P.PushNotifications.addListener('registration',async r=>{const e=$('pmsg');try{await fam.collection('tokens').doc(r.value).set({email:auth.currentUser.email,native:true});if(e)e.textContent='✅ '+T[S.lang].pushok}catch(x){oops(x)}});
+P.PushNotifications.addListener('registration',async r=>{const e=$('pmsg');try{await saveToken(r.value);if(e)e.textContent='✅ '+T[S.lang].pushok}catch(x){oops(x)}});
 P.PushNotifications.addListener('registrationError',x=>{const e=$('pmsg');if(e)e.textContent='✕ '+x.error});
 if(ADS)try{P.AdMob.addListener('bannerAdSizeChanged',s=>{$('nav').style.bottom=s.height+'px';document.querySelector('main').style.paddingBottom=(100+s.height)+'px'});
 await P.AdMob.initialize();await P.AdMob.showBanner({adId:'ca-app-pub-3940256099942544/6300978111',adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',isTesting:true});loadAd()}catch(e){}}
@@ -334,7 +335,7 @@ n[id=='ntitle'?'t':'b']=e.target.value;n.upd=Date.now();if(id=='nbody')$('ncount
 document.addEventListener('focusout',e=>{if(e.target.id=='ntitle'||e.target.id=='nbody')nflush()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();nflush()}else if(nsec&&Date.now()-hidAt>60000){nsec=null;path=[];render()}});
 document.addEventListener('change',e=>{const id=e.target.id,m=metaNote();if(!m)return;
-if(id=='ntag'||id=='nrem'){m[id=='ntag'?'tag':'rem']=e.target.value.trim();m.upd=Date.now();nsave();due()}
+if(id=='ntag'||id=='nrem'){m[id=='ntag'?'tag':'rem']=e.target.value.trim();m.upd=Date.now();nsave();due();if(id=='nrem'&&e.type=='change'&&e.target.value&&new Date(e.target.value)>new Date())askAlert()}
 if(id=='nfile'&&e.target.files[0]){const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,1000/Math.max(img.width,img.height));c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);
 const n=curNote();if(!n||n.id!=m.id)return;const old=n.img;n.img=c.toDataURL('image/jpeg',.6);n.upd=Date.now();
 if(!nsec&&!store()){n.img=old;$('msg').textContent=L('জায়গা নেই, ছবি সেভ হয়নি।','No space left, photo not saved.');return}nsave();$('nbody').dataset.tag=m.id+',';renderNotes()};img.src=URL.createObjectURL(e.target.files[0])}});
@@ -386,7 +387,7 @@ const mic=(k,h)=>`<div class="row">${h}<button data-mic="${k}" aria-label="🎤 
 $('view').innerHTML=`<p><button id="say">${t.say}</button><br><small>${t.hint}</small></p>`+mic('name',inp('name',t.name,x.name))+inp('alt',t.alt,x.alt)+`<p>${t.place}</p>`+topPlaces()+t.steps.map((s,i)=>mic('p'+i,inp('p'+i,(i+1)+'. '+s,p[i],`list="l${i}"`))+`<datalist id="l${i}">${[...new Set(live().map(y=>parts(y.place)[i]).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('')+inp('note',t.note,x.note)+
 `<select id="f_cat">${t.c.map((c,i)=>`<option value="${i}" ${x.cat==i?'selected':''}>${c}</option>`).join('')}</select><label>${t.rem}${inp('rem',t.rem,x.rem,'type="datetime-local"')}</label><small>${t.remnote}</small><br>${inp('lent',t.lent,x.lent)}<label>${t.ret}${inp('ret',t.ret,x.ret,'type="date"')}</label><label>${t.exp}${inp('exp',t.exp,x.exp,'type="date"')}</label><label>${t.photo}<input type="file" id="f_photo" accept="image/*"></label><p><button id="aiphoto">${t.aiphoto}</button></p><p id="msg" role="alert"></p>${S.fam&&(!x.id||!x.by||own(x))?`<label><input type="checkbox" id="f_priv" style="width:auto" ${x.priv||(x.id&&undecided(x))?'checked':''}> 🔒 ${L('শুধু আমার জন্য (পরিবার দেখবে না)','Only for me (family cannot see)')}</label>`:''}<button class="primary" id="save">${t.save}</button>`;if(base===null)base=form();return}
 if(tab=='notes'){renderNotes();return}
-if(tab=='more'){$('view').innerHTML=`<section class="mc"><h3>${L('তথ্য ও ব্যাকআপ','Data and backup')}</h3><p class="data"><button id="backup">${t.backup}</button><label class="row">${t.restore}<input type="file" id="f_restore" accept=".json,.txt,application/json,text/plain"></label><button id="pdf">${t.pdf}</button><button id="xl">${t.xl}</button><button data-tab="trash">${t.trash}</button></p></section><section class="mc"><h3>${L('নিরাপত্তা','Security')}</h3><input id="newpin" type="password" inputmode="numeric" placeholder="${t.pin}" aria-label="${t.pin}"><p><button id="setpin">${t.setpin}</button>${S.pin?`<button id="unpin">${t.unpin}</button><small id="recstat">${recText()}</small>`:''}</p><p id="msg" role="status">${note}</p></section><section class="mc">${panel()}</section><section class="mc"><h3>${L('নোটিফিকেশন','Notifications')}</h3><p><button id="push">${t.push}</button></p><p id="pmsg" role="status"></p></section><p class="privacy"><a href="https://sakibura3.github.io/Find_Things/privacy.html" target="_blank" rel="noopener" style="color:var(--g)">${t.privacy}</a></p>`;note='';return}
+if(tab=='more'){$('view').innerHTML=`${alertCard()}<section class="mc"><h3>${L('তথ্য ও ব্যাকআপ','Data and backup')}</h3><p class="data"><button id="backup">${t.backup}</button><label class="row">${t.restore}<input type="file" id="f_restore" accept=".json,.txt,application/json,text/plain"></label><button id="pdf">${t.pdf}</button><button id="xl">${t.xl}</button><button data-tab="trash">${t.trash}</button></p></section><section class="mc"><h3>${L('নিরাপত্তা','Security')}</h3><input id="newpin" type="password" inputmode="numeric" placeholder="${t.pin}" aria-label="${t.pin}"><p><button id="setpin">${t.setpin}</button>${S.pin?`<button id="unpin">${t.unpin}</button><small id="recstat">${recText()}</small>`:''}</p><p id="msg" role="status">${note}</p></section><section class="mc">${panel()}</section><p class="privacy"><a href="https://sakibura3.github.io/Find_Things/privacy.html" target="_blank" rel="noopener" style="color:var(--g)">${t.privacy}</a></p>`;note='';return}
 if(tab=='folders'){const inside=live().filter(x=>path.every((v,i)=>parts(x.place)[i]==v)),n={};inside.forEach(x=>{const k=parts(x.place)[path.length];if(k)n[k]=(n[k]||0)+1});
 $('view').innerHTML=`<p>${[t.top,...path].map((v,i)=>`<button data-up="${i}">${esc(v)}</button>`).join('›')}</p>`+Object.keys(n).map(k=>`<p><button data-open="${esc(k)}">📁 ${esc(k)} (${n[k]})</button></p>`).join('')+(path.length?`<button id="fqr">QR</button>`:'')+inside.filter(x=>parts(x.place).length==path.length).map(card).join('')+(live().length?'':addButton());return}
 $('view').innerHTML=(tab=='trash'?`<h2>${t.trash}</h2>`:`<div class="row"><input id="q" type="search" placeholder="${t.q}" aria-label="${t.q}"><button data-mic="q" aria-label="🎤">🎤</button><button id="aisearch">✨ AI</button></div><p id="msg" role="alert"></p><div class="chips">${[t.all,...t.c].map((c,i)=>`<button data-cat="${i-1}" class="${cat==i-1?'on':''}">${c}</button>`).join('')}</div>`)+(tab=='home'||tab=='fav'?`<select id="sort" aria-label="${L('সাজান','Sort')}">${[['new',L('নতুন আগে','Newest first')],['old',L('পুরনো আগে','Oldest first')],['name',L('নাম অনুযায়ী','By name')]].map(([v,n])=>`<option value="${v}" ${order==v?'selected':''}>${n}</option>`).join('')}</select>`:'')+'<div id="list"></div>';
@@ -426,7 +427,7 @@ if(b.id=='unlock'){unlock();return}
 if(b.id=='forgotpin'){resetScreen();return}
 if(b.id=='rsend'||b.id=='rdo'){resetPin(b.id);return}
 if(b.id=='rback'){resetting=false;lock();return}
-if(b.id=='wipe'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent=T[S.lang].sure;return}S.items=[];delete S.notes;delete S.pin;delete S.fam;delete S.mine;delete S.who;vault=key=mem=null;locked=false;halt();store();if(!auth)boot(true);(auth?auth.signOut():Promise.resolve()).finally(()=>location.reload());return}
+if(b.id=='wipe'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent=T[S.lang].sure;return}const gone=unlinkPhone();S.items=[];delete S.notes;delete S.pin;delete S.fam;delete S.mine;delete S.who;vault=key=mem=null;locked=false;halt();store();if(!auth)boot(true);gone.then(()=>auth?.signOut()).finally(()=>location.reload());return}
 if(b.id=='close'){history.back();return}
 if(d.qr){const x=f(d.qr);showqr(x.name+'\n📍 '+x.place);return}
 if(b.id=='fqr'){showqr(path.join(' → '),'https://sakibura3.github.io/Find_Things/#f='+encodeURIComponent(path.join('>')));return}
@@ -461,13 +462,14 @@ else if(d.edit){edit=f(d.edit);tab='add'}
 else if(b.id=='save'){const v=k=>$('f_'+k).value.trim(),place=[0,1,2,3].map(i=>v('p'+i)).filter(Boolean).join(' → ');
 if(!v('name')||!place){$('msg').textContent=T[S.lang].need;return}
 const isNew=!edit,x={...(edit||{id:Date.now()}),name:v('name'),alt:v('alt'),place,rem:v('rem'),remAt:v('rem')?new Date(v('rem')).getTime():0,lent:v('lent'),ret:v('ret'),exp:v('exp'),note:v('note'),cat:+v('cat'),photo,upd:Date.now()};
+if(isNew||x.rem!=edit.rem)x.dev=phoneId();
 if(isNew){S.mine=[...(S.mine||[]),x.id];if(auth?.currentUser)x.by=auth.currentUser.email}
 if($('f_priv')){const p=$('f_priv').checked;if(p&&!isNew&&(x.ro||x.priv===false))x.unshare=true;if(!p)delete x.unshare;x.priv=p;if(!x.by&&auth?.currentUser)x.by=auth.currentUser.email}
 if(edit&&edit.place!=place)x.hist=[{p:edit.place,t:Date.now(),by:auth?.currentUser?.email||''},...(edit.hist||[])].slice(0,10);
 const old=S.items;S.items=[...old.filter(i=>i.id!=x.id),x];
-if(x.rem&&window.Notification&&Notification.permission=='default')Notification.requestPermission();
+const wantAlert=!!x.rem&&new Date(x.rem)>new Date();
 if(!store()){S.items=old;$('msg').textContent=T[S.lang].fail;return}
-tab='home';edit=null;cat=-1;swap=true;saved(isNew)}
+tab='home';edit=null;cat=-1;swap=true;saved(isNew);if(wantAlert)askAlert()}
 else return;
 if(b.id=='lang'&&tab=='add'){const k=['name','alt','p0','p1','p2','p3','note','cat','rem','lent','ret','exp'],v=k.map(i=>$('f_'+i).value),p=photo;render();k.forEach((i,n)=>$('f_'+i).value=v[n]);photo=p;store();return}
 if(b.id=='dark'&&tab=='add'){document.documentElement.dataset.theme=S.dark?'dark':'light';store();return}
@@ -542,7 +544,7 @@ if(k=='add'){const m=v('mem').toLowerCase();if(!m)return say('');await fam.updat
 if(k=='join'){if(!navigator.onLine)throw{code:'unavailable'};if(!pending)return say('');S.mine=[...new Set([...(S.mine||[]),...S.items.filter(x=>x.id>1e12||x.upd).map(x=>x.id)])];S.ok=pending.id;await connect(auth.currentUser);say('');render();return}
 if(k=='nojoin'){if(!pending)return say('');const id=pending.id;S.no=[...(S.no||[]),id];pending=null;store();try{await db.collection('families').doc(id).update({members:firebase.firestore.FieldValue.arrayRemove(auth.currentUser.email)})}catch(e){}status='';due();render();return}
 if(k=='rm'){await fam.update({members:firebase.firestore.FieldValue.arrayRemove(who)});try{const q=await fam.collection('tokens').where('email','==',who).get();await Promise.all(q.docs.map(d=>d.ref.delete()))}catch(e){}members=members.filter(m=>m!=who);status='';render();return}
-if(k=='out'){sent='';const joined=fam&&!owner,email=auth.currentUser.email;halt();if(joined){dropShared(email);store()}await auth.signOut();if(joined)render()}
+if(k=='out'){sent='';const joined=fam&&!owner,email=auth.currentUser.email;await unlinkPhone();halt();if(joined){dropShared(email);store()}await auth.signOut();regDone=false;if(joined)render()}
 if(k=='del'){const joined=fam&&!owner,email=auth.currentUser.email,left=await removeAccount($('dpw').value);if(joined)dropShared(email);delete S.fam;sent='';store();status=(joined?L('অ্যাকাউন্ট মুছে গেছে। পরিবারের তথ্য এই ফোন থেকে সরানো হয়েছে।','Account deleted. Family data was removed from this phone.'):c.deleted)+(left?c.left:'');render();return}
 say('')}catch(e){oops(e)}}
 async function removeAccount(password){const u=auth.currentUser;
@@ -564,5 +566,40 @@ const watch=new MutationObserver(list=>{const found=new Set();for(const r of lis
 const a=at&&$('view').querySelector(at);if(!a)return;for(const m of found){if((m.id=='cmsg')!=at.startsWith('[data-c'))continue;const r=a.closest('.row')||a;if(r.nextElementSibling!==m)r.after(m);m.scrollIntoView({block:'nearest'})}watch.takeRecords()});
 watch.observe($('view'),{childList:true,subtree:true});
 render();lock();if(!locked)boot();if(!getn('krguide')&&!S.pin&&!S.items.some(x=>x.id>1e12))guide();deeplink();nativeInit();if(!NATIVE&&'serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');setInterval(due,30000);
+
+/* রিমাইন্ডার অ্যালার্ট */
+const LN=NATIVE?P.LocalNotifications:null;
+let alPerm='none',alTimer;
+function alertFlag(){try{return localStorage.getItem('kralert')}catch(e){return null}}
+function setFlag(v){try{localStorage.setItem('kralert',v)}catch(e){}}
+const alertOn=()=>alPerm=='granted'&&alertFlag()!='0';
+const fixPerm=p=>p=='granted'||p=='denied'?p:'prompt';
+async function readPerm(){try{if(NATIVE)alPerm=LN?fixPerm((await LN.checkPermissions()).display):'none';else alPerm=window.Notification?fixPerm(Notification.permission):'none'}catch(e){alPerm='none'}}
+/* একই রিমাইন্ডার যেন দুবার না আসে: সিঙ্ক চালু থাকলে নিজের জিনিস ফোন থেকে, বাকিগুলো সার্ভার থেকে */
+function phoneId(){let v;try{v=localStorage.getItem('krid');if(!v){v=Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem('krid',v)}}catch(e){}return v||''}
+function dev(){try{return JSON.parse(localStorage.getItem('krdev'))}catch(e){return null}}
+async function saveToken(tok){const email=auth.currentUser.email;await fam.collection('tokens').doc(tok).set({email,dev:phoneId(),native:NATIVE,local:!!LN,off:alertFlag()=='0',hide:!!S.pin});try{localStorage.setItem('krdev',JSON.stringify({tok,email,hide:!!S.pin}))}catch(e){}plan()}
+let regDone=false;
+/* লগআউট বা সব মোছার সময় এই ফোনকে সার্ভার থেকে সরানো */
+async function unlinkPhone(){const d=dev(),f=fam;if(!auth?.currentUser)return;regDone=true;const limit=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),8000))]);let ok=false;
+if(d&&f){try{await limit(f.collection('tokens').doc(d.tok).delete());ok=true}catch(e){}}
+try{if(NATIVE){await limit(P.PushNotifications.unregister());ok=true}else if(d){await limit(firebase.messaging().deleteToken());ok=true}}catch(e){}
+try{localStorage.removeItem('krdev')}catch(e){}
+if(!ok&&d)alert(L('ইন্টারনেট সমস্যায় এই ফোনের নোটিফিকেশন বন্ধ করা যায়নি। ফোনের সেটিংস থেকে বন্ধ করুন।','Could not stop notifications for this phone. Turn them off in phone settings.'))}
+function reg(){if(regDone||!NATIVE||!fam||!auth?.currentUser||alPerm!='granted')return;regDone=true;P.PushNotifications.checkPermissions().then(r=>{if(r.receive=='granted')return P.PushNotifications.register()}).catch(e=>console.warn(e))}
+const hidden=()=>L('আপনার একটা রিমাইন্ডার আছে। অ্যাপ খুলে দেখুন।','You have a reminder. Open the app.');
+function syncHide(){const d=dev(),h=!!S.pin;if(!d||d.hide===h||!fam||!auth?.currentUser)return;fam.collection('tokens').doc(d.tok).set({hide:h},{merge:true}).then(()=>localStorage.setItem('krdev',JSON.stringify({...d,hide:h}))).catch(e=>console.warn(e))}
+function plan(){reg();syncHide();if(!LN)return;clearTimeout(alTimer);alTimer=setTimeout(async()=>{try{if(locked)return;const old=await LN.getPending();if(old.notifications.length)await LN.cancel({notifications:old.notifications.map(n=>({id:n.id}))});if(!alertOn())return;const me=dev()?.email,list=[...live().filter(x=>!me||x.priv||x.dev==phoneId()).map(x=>({rem:x.rem,title:x.name,body:x.place})),...notes().filter(n=>!n.del&&!n.enc).map(n=>({rem:n.rem,title:n.t||L('নোট','Note'),body:n.b.slice(0,80)}))].filter(a=>a.rem&&new Date(a.rem)>new Date()).sort((a,b)=>new Date(a.rem)-new Date(b.rem)).slice(0,60);if(list.length)await LN.schedule({notifications:list.map((a,i)=>({id:i+1,title:S.pin?'⏰ '+L('রিমাইন্ডার','Reminder'):'⏰ '+a.title,body:S.pin?hidden():a.body||'',schedule:{at:new Date(a.rem),allowWhileIdle:true}}))})}catch(e){console.warn(e)}},600)}
+function alertBar(){let e=$('albar');if(!e){e=document.createElement('div');e.id='albar';$('due').before(e)}const has=[...live(),...notes().filter(n=>!n.del)].some(x=>x.rem&&new Date(x.rem)>new Date());e.innerHTML=tab=='home'&&has&&alPerm!='none'&&!alertOn()?`<div class="due alw"><span>🔕 ${L('রিমাইন্ডার অ্যালার্ট বন্ধ আছে','Reminder alerts are off')}</span><button data-al="ask">${L('চালু করুন','Turn on')}</button></div>`:''}
+function alertCard(){return `<section class="mc"><h3>⏰ ${L('রিমাইন্ডার অ্যালার্ট','Reminder alerts')}</h3><p class="alr"><span>${alertOn()?L('🔔 চালু আছে','🔔 On'):L('🔕 বন্ধ আছে','🔕 Off')}</span><button data-al="${alertOn()?'off':'ask'}">${alertOn()?L('বন্ধ করুন','Turn off'):L('চালু করুন','Turn on')}</button></p><p id="pmsg" role="status"></p></section>`}
+function alertUI(){alertBar();if(tab=='more')render();plan()}
+function tellServer(){const d=dev();if(d&&fam&&auth?.currentUser)fam.collection('tokens').doc(d.tok).set({off:alertFlag()=='0'},{merge:true}).catch(e=>console.warn(e))}
+function askAlert(){if(alertOn()||alPerm=='none'||$('aldlg'))return;const d=document.createElement('dialog'),no=alPerm=='denied';d.id='aldlg';d.innerHTML=`<h3>⏰ ${L('সময়মতো মনে করিয়ে দেব?','Remind you on time?')}</h3><p>${no?L('ফোনের সেটিংস থেকে এই অ্যাপের নোটিফিকেশন চালু করুন।','Turn on notifications for this app in your phone settings.'):L('এর জন্য ফোনের নোটিফিকেশন চালু করতে হবে।','This needs phone notifications.')}</p>${no?'':`<button data-al="yes">${L('হ্যাঁ, মনে করিয়ে দিন','Yes, remind me')}</button>`}<button data-al="no">${no?L('ঠিক আছে','OK'):L('এখন না','Not now')}</button>`;d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal()}
+async function alertYes(){try{if(LN)await LN.requestPermissions();else await Notification.requestPermission()}catch(e){}await readPerm();setFlag('1');tellServer();alertUI();if(alertOn()&&fam&&auth?.currentUser)extra('push')}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-al]')?.dataset.al;if(!a)return;$('aldlg')?.close();if(a=='off'){setFlag('0');tellServer();alertUI()}else if(a=='ask'){if(alPerm=='prompt'||alPerm=='granted')alertYes();else if(alPerm=='denied'){$('aldlg')?.remove();askAlert()}else{const m=$('pmsg');if(m)m.textContent=L('এখানে নোটিফিকেশন চালু করা যাচ্ছে না।','Notifications are not available here.')}}else if(a=='yes')alertYes()});
+const store0=store;store=function(){const r=store0.apply(this,arguments);plan();return r};
+const due0=due;due=function(){due0.apply(this,arguments);alertBar()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)readPerm().then(alertUI)});
+readPerm().then(alertUI);
 </script>
 </body></html>
