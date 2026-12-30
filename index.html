@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#1f5137">
-<title>কোথায় রেখেছি</title>
+<title>Where I kept it</title>
 <meta name="claude:search" content="কোথায় রেখেছি: ঘরের জিনিস কোথায় রাখা আছে তা লিখে রাখা ও খুঁজে পাওয়ার অ্যাপ। ক্রিম ও গাঢ় সবুজ রঙ, বড় সার্চ বার, বাংলা ও ইংরেজি।">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -308,7 +308,7 @@ render();
 <\/script></body></html></script>
 <div id="lock" hidden></div><div id="qr" hidden></div><div id="guide" hidden></div>
 <main>
-<header><h1 id="title"></h1><button data-tab="notes" aria-label="নোট প্যাড">📝</button><button id="lang"></button><button id="dark" aria-label="ডার্ক মোড">🌓</button></header>
+<header><h1 id="title"></h1><button data-tab="notes" aria-label="Notepad">📝</button><button id="lang"></button><button id="dark" aria-label="Dark mode">🌓</button></header>
 <small id="sync" role="status"></small><div id="due"></div>
 <div id="view"></div>
 </main>
@@ -441,7 +441,8 @@ P.PushNotifications.addListener('registrationError',x=>{const e=$('pmsg');if(e)e
 if(ADS)try{P.AdMob.addListener('bannerAdSizeChanged',s=>{$('nav').style.bottom=s.height+'px';document.querySelector('main').style.paddingBottom=(100+s.height)+'px'});
 await P.AdMob.initialize();await P.AdMob.showBanner({adId:'ca-app-pub-3940256099942544/6300978111',adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',isTesting:true});loadAd()}catch(e){}}
 const DEMO={1:[['পাসপোর্ট','বেডরুম → আলমারি → দ্বিতীয় তাক',''],['Passport','Bedroom → Cupboard → Second shelf','']],2:[['বাড়ির চাবি','দরজার পাশের হুক',''],['House key','Hook beside the door','']],3:[['কালো ট্রাভেল ব্যাগ','আলমারির উপরের তাক','গত ঈদে ব্যবহার করেছি'],['Black travel bag','Top shelf of the cupboard','Used last Eid']]};
-function demo(){for(const x of S.items){const d=DEMO[x.id];if(!d||(x.upd&&S.fam)||!d.some(v=>v[0]==x.name&&v[1]==x.place&&v[2]==(x.note||'')))continue;[x.name,x.place,x.note]=d[S.lang=='bn'?0:1];if(x.id==2)x.alt=S.lang=='bn'?'key, চাবি':'key';if(x.id==3)x.alt=S.lang=='bn'?'bag, ব্যাগ':'bag'}}
+const DEMOALT={1:['passport','passport'],2:['key, চাবি','key'],3:['bag, ব্যাগ','bag']};
+function demo(){for(const x of S.items){const d=DEMO[x.id];if(!d||!d.some(v=>v[0]==x.name&&v[1]==x.place&&v[2]==(x.note||'')))continue;[x.name,x.place,x.note]=d[S.lang=='bn'?0:1];const a=DEMOALT[x.id];if(a&&a.includes(x.alt))x.alt=a[S.lang=='bn'?0:1]}}
 // ===== নোট প্যাড =====
 let nq='',ntrash=false,ntimer=null,nsize=18;try{nsize=+localStorage.getItem('krnsize')||18}catch(e){}
 const NC=['var(--card)','#e0a800','#2e9e5b','#2f7fd1','#d6557a'];
@@ -677,7 +678,8 @@ const C={bn:{h:'☁️ পরিবার সিঙ্ক',em:'ইমেইল',
 en:{h:'☁️ Family sync',em:'Email',pw:'Password (6+ characters)',in:'Log in',up:'Create account',rs:'Forgot password',out:'Log out',ver:'Tap the link sent to your email, then the button below.',chk:'I have verified',add:'Add member',on:'Sync is on',sent:'Email sent.',added:'Added. They should create an account with this email and log in.',del:'Delete account',dpw:'Password to delete',dsure:'This permanently deletes all your cloud data, for your family too. Tap again',deleted:'Account deleted. Data on this phone is kept.',left:' Ask the family owner to remove your email.',off:'Firebase did not load. Reopen with internet on.',err:'Failed: '}};
 let auth=null,db=null,fam=null,stop=null,seen={},ready=false,members=[],owner=false,status='';
 const clean=x=>{const {told,ro,priv,unshare,...y}=x;return JSON.parse(JSON.stringify(y))};
-const sig=x=>JSON.stringify(clean(x),Object.keys(clean(x)).sort());
+const canon=x=>{const y=clean(x),d=DEMO[y.id];if(d&&d.some(v=>v[0]==y.name&&v[1]==y.place&&v[2]==(y.note||''))){[y.name,y.place,y.note]=d[0];const a=DEMOALT[y.id];if(a.includes(y.alt))y.alt=a[0]}return y};
+const sig=x=>{const y=canon(x);return JSON.stringify(y,Object.keys(y).sort())};
 function say(m){clearTimeout(timer);status=m;const e=$('cmsg');if(e)e.textContent=m}
 const ERRORS=[[/invalid-credential|wrong-password|user-not-found|invalid-login/,'ইমেইল বা পাসওয়ার্ড ভুল।','Wrong email or password.'],
 [/invalid-email|missing-email/,'সঠিক ইমেইল লিখুন।','Enter a valid email.'],
@@ -725,7 +727,7 @@ nlisten();stop=fam.collection('items').onSnapshot({includeMetadataChanges:true},
 for(const c of snap.docChanges()){const r=c.doc.data(),id=Number(r.id);if(c.type=='removed'||!id)continue;
 const x={...r,id,cat:Number(r.cat)||0,photo:/^data:image\//.test(r.photo)?r.photo:'',ro:!owner},i=S.items.findIndex(y=>y.id==id);
 if(S.items[i]?.priv)continue;if(i<0){S.items.push(x);seen[id]=sig(x)}else if((!owner&&!own(x))||(x.upd||0)>=(S.items[i].upd||0)){S.items[i]=x;seen[id]=sig(x)}}
-meta=snap.metadata;syncbar();if(!snap.metadata.fromCache)ready=true;
+demo();meta=snap.metadata;syncbar();if(!snap.metadata.fromCache)ready=true;
 store();if($('list'))list();else if(tab=='folders')render();due()},oops);
 if(tab=='more')render()}
 function panel(){const c=C[S.lang],u=auth&&auth.currentUser;let h;
