@@ -31,13 +31,7 @@ jobs:
           rm -rf $R/mipmap-anydpi-v26
           for d in $R/mipmap-*; do cp icon-192.png $d/ic_launcher.png; cp icon-192.png $d/ic_launcher_round.png; cp icon-192.png $d/ic_launcher_foreground.png; done
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kothay-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: build release AAB
-        run: cd android && ./gradlew bundleRelease
-      - name: sign AAB
+      - name: sign test APK with the same key every build
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -46,6 +40,18 @@ jobs:
             echo "::error::Add the KEYSTORE_BASE64 and KEYSTORE_PASSWORD secrets"; exit 1
           fi
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          SIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$SIGNER" sign --ks "$RUNNER_TEMP/upload.jks" --ks-key-alias upload --ks-pass env:KEYSTORE_PASSWORD android/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kothay-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: build release AAB
+        run: cd android && ./gradlew bundleRelease
+      - name: sign AAB
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
           jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass:env KEYSTORE_PASSWORD -sigalg SHA256withRSA -digestalg SHA-256 android/app/build/outputs/bundle/release/app-release.aab upload
       - uses: actions/upload-artifact@v4
         with:
