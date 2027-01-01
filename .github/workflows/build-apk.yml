@@ -17,6 +17,7 @@ jobs:
       - run: mkdir www && cp index.html manifest.json icon-192.png icon-512.png www/
       - run: npx cap add android
       - run: cp google-services.json android/app/
+      - run: python3 alarm.py
       - name: allow exact alarms for reminders
         run: |
           M=android/app/src/main/AndroidManifest.xml
