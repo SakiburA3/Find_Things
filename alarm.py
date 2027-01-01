@@ -69,9 +69,13 @@ class Alarms {
 }
 '''
 
-files['AlarmPlugin'] = '''import android.content.Intent;
+files['AlarmPlugin'] = '''import android.app.Activity;
+import android.content.Intent;
+import android.media.RingtoneManager;
 import android.net.Uri;
 import android.provider.Settings;
+import androidx.activity.result.ActivityResult;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.*;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
@@ -83,6 +87,34 @@ public class AlarmPlugin extends Plugin {
       Alarms.replace(getContext(), call.getArray("alarms", new JSArray()));
       call.resolve();
     } catch (Exception e) { call.reject(e.getMessage()); }
+  }
+
+  @PluginMethod public void snooze(PluginCall call) {
+    Alarms.prefs(getContext()).edit().putInt("snooze", call.getInt("minutes", 5)).apply();
+    call.resolve();
+  }
+
+  @PluginMethod public void pickTone(PluginCall call) {
+    String saved = Alarms.prefs(getContext()).getString("tone", null);
+    Intent i = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+      .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+      .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+      .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+      .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
+        saved == null ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) : Uri.parse(saved));
+    startActivityForResult(call, i, "tonePicked");
+  }
+
+  @ActivityCallback private void tonePicked(PluginCall call, ActivityResult result) {
+    if (call == null) return;
+    if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) { call.reject("cancel"); return; }
+    Uri u = result.getData().getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+    if (u == null) { call.reject("cancel"); return; }
+    Alarms.prefs(getContext()).edit().putString("tone", u.toString()).apply();
+    JSObject r = new JSObject();
+    android.media.Ringtone t = RingtoneManager.getRingtone(getContext(), u);
+    r.put("name", t == null ? "" : t.getTitle(getContext()));
+    call.resolve(r);
   }
 
   @PluginMethod public void allow(PluginCall call) {
@@ -133,7 +165,7 @@ public class AlarmService extends Service {
   @Override public int onStartCommand(Intent i, int flags, int startId) {
     if (i == null || "stop".equals(i.getAction())) { stopSelf(); return START_NOT_STICKY; }
     if ("snooze".equals(i.getAction())) {
-      if (Alarms.allowed(this)) Alarms.one(this, -id, System.currentTimeMillis() + 300000, title, body);
+      if (Alarms.allowed(this)) Alarms.one(this, -id, System.currentTimeMillis() + minutes() * 60000L, title, body);
       stopSelf();
       return START_NOT_STICKY;
     }
@@ -153,7 +185,7 @@ public class AlarmService extends Service {
     Notification n = b.setSmallIcon(getApplicationInfo().icon).setContentTitle(title).setContentText(body)
       .setCategory(Notification.CATEGORY_ALARM).setOngoing(true)
       .addAction(new Notification.Action.Builder(null, "Stop", action("stop")).build())
-      .addAction(new Notification.Action.Builder(null, "Snooze 5 min", action("snooze")).build())
+      .addAction(new Notification.Action.Builder(null, "Snooze " + minutes() + " min", action("snooze")).build())
       .build();
     if (Build.VERSION.SDK_INT >= 34) startForeground(77, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED);
     else startForeground(77, n);
@@ -169,10 +201,22 @@ public class AlarmService extends Service {
       PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
   }
 
+  private int minutes() { return Alarms.prefs(this).getInt("snooze", 5); }
+
   private void ring() {
     try {
       Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
       if (sound == null) sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+      String saved = Alarms.prefs(this).getString("tone", null);
+      // বেছে নেওয়া টোন না বাজলে ফোনের ডিফল্ট টোন
+      if (saved == null || !play(Uri.parse(saved))) play(sound);
+    } catch (Exception e) { android.util.Log.w("Alarms", e); }
+    vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+    if (vibrator != null) vibrator.vibrate(new long[]{0, 800, 600}, 0);
+  }
+
+  private boolean play(Uri sound) {
+    try {
       player = new MediaPlayer();
       player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
       player.setDataSource(this, sound);
@@ -180,9 +224,13 @@ public class AlarmService extends Service {
       player.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
       player.prepare();
       player.start();
-    } catch (Exception e) { android.util.Log.w("Alarms", e); }
-    vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
-    if (vibrator != null) vibrator.vibrate(new long[]{0, 800, 600}, 0);
+      return true;
+    } catch (Exception e) {
+      android.util.Log.w("Alarms", e);
+      if (player != null) player.release();
+      player = null;
+      return false;
+    }
   }
 
   @Override public void onDestroy() {
