@@ -14,7 +14,8 @@ const db = admin.firestore();
       // alerts off: skip. A device that schedules its own reminders skips only the items saved on it.
       const to = list.filter(d => {
         const t = d.data();
-        return !t.off && !(t.local && x.dev && t.dev === x.dev);
+        return !t.off && !(t.local && x.dev && t.dev === x.dev)
+          && !(t.alarms || []).includes(doc.id + ':' + x.remAt);
       });
       let sent = 0;
       for (const [native, hide] of [[true, false], [true, true], [false, false], [false, true]]) {
