@@ -17,6 +17,11 @@ jobs:
       - run: mkdir www && cp index.html manifest.json icon-192.png icon-512.png www/
       - run: npx cap add android
       - run: cp google-services.json android/app/
+      - name: allow exact alarms for reminders
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n</manifest>#' $M
+          grep -q SCHEDULE_EXACT_ALARM $M
       - name: target Android 16 (API 36) and set version code
         run: |
           sed -i -E 's/(compileSdkVersion|targetSdkVersion) = [0-9]+/\1 = 36/' android/variables.gradle
